@@ -12,6 +12,13 @@ and "OPTIONAL" in this documentation
 are to be interpreted as described in BCP 14 [RFC2119] [RFC8174]
 when, and only when, they appear in all capitals, as shown here.
 
+## What to document
+
+- Documentation MUST state only what code cannot:
+  the reasons for a decision, the steps before Nix exists on a host,
+  and the commands that start the work.
+- A page MUST link to official documentation instead of copying it.
+
 ## Register per page type
 
 | Page type | Voice | Pattern |
@@ -24,22 +31,17 @@ when, and only when, they appear in all capitals, as shown here.
 ## How-to guides
 
 - A how-to guide MUST serve one goal, which its title states.
-- Its sections MUST appear in this order:
-  Prerequisites, Steps, Verification, optional sections, Undo,
-  Related guides, References.
-  A section that does not apply MUST be left out.
-- The heading of an optional section MUST start with "Optional:".
+- Its sections MUST appear in this order,
+  and a section that does not apply MUST be left out:
+  Prerequisites, Steps, Verification, Undo, References.
 
 ## Sentences
 
 - Pages MUST use the active voice and the present tense.
-- How-to guides MUST use the imperative
-  and address the reader as "you".
 - A condition MUST precede the instruction it applies to.
 - Headings MUST use sentence case.
 - Sequences MUST use numbered lists; other lists MUST use bullets.
 - Normative statements MUST use the BCP 14 key words.
-  Lowercase "must" SHOULD NOT appear.
 - Fixed text from a standard or a template,
   such as the BCP 14 boilerplate and the MADR section names,
   is exempt from these rules.
@@ -50,9 +52,7 @@ when, and only when, they appear in all capitals, as shown here.
   MUST keep that definition.
   A concept MUST NOT have two names.
 - Every statement about an external tool
-  MUST link to a primary source
-  (official documentation, specification
-  or the project's issue tracker),
+  MUST link to a primary source,
   with the version when behavior depends on it.
 - An unverified statement MUST start with "Unverified:".
 - Commands MUST use long option names when the tool provides them.
@@ -60,7 +60,6 @@ when, and only when, they appear in all capitals, as shown here.
 - Dates MUST use ISO 8601 (`YYYY-MM-DD`).
 - Links MUST have descriptive text.
   Bare URLs MUST NOT appear outside code blocks.
-- Words that imply ease ("simply", "just", "easy") SHOULD NOT appear.
 
 ## Line breaks
 
@@ -69,7 +68,6 @@ with a ceiling of 72 characters,
 the line width of plain-text RFCs [RFC7994].
 The ceiling keeps sources readable on narrow screens,
 such as a phone.
-[`.markdownlint.yaml`](../../.markdownlint.yaml) checks the ceiling.
 
 - Each sentence MUST start on a new line.
 - A line MUST NOT exceed 72 characters.
@@ -84,7 +82,6 @@ such as a phone.
 - [RFC 8174][RFC8174]
 - [Semantic Line Breaks][SemBr]
 - [Google developer documentation style guide](https://developers.google.com/style)
-- [Diátaxis](https://diataxis.fr/)
 
 [RFC2119]: https://www.rfc-editor.org/rfc/rfc2119
 [RFC7994]: https://www.rfc-editor.org/rfc/rfc7994
