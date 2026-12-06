@@ -12,8 +12,8 @@ Nix terms keep the meaning that the Nix and NixOS manuals give them.
 
 ## References
 
-- [Nix 2.34 glossary](https://nix.dev/manual/nix/2.34/glossary)
+- [Nix manual: glossary](https://nix.dev/manual/nix/stable/glossary)
 - [nix.dev glossary](https://nix.dev/reference/glossary)
 - [NixOS manual](https://nixos.org/manual/nixos/stable/)
-- [Architecture decision records](https://adr.github.io/)
+- [Architectural decision records](https://adr.github.io/)
 - [Diátaxis](https://diataxis.fr/)

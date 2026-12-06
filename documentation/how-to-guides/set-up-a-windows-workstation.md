@@ -2,8 +2,8 @@
 
 This guide shows you how to turn a Windows machine
 into a host that this repository declares.
-Rationale: [ADR 0002](../decisions/0002-nixos-wsl-on-windows.md)
-and [ADR 0003](../decisions/0003-declare-nixos-hosts-in-the-repository-flake.md).
+Rationale: [ADR 0002](../decisions/0002-host-the-linux-layer-on-windows-with-nixos-in-wsl.md)
+and [ADR 0003](../decisions/0003-declare-the-hosts-in-the-project-repository.md).
 
 ## Prerequisites
 
@@ -83,6 +83,6 @@ then unregister the distribution with the
 
 - [NixOS-WSL documentation](https://nix-community.github.io/NixOS-WSL/)
 - [NixOS manual: `system.stateVersion`](https://nixos.org/manual/nixos/stable/options.html#opt-system.stateVersion)
-- [Nix 2.35: `nix flake`](https://nix.dev/manual/nix/2.35/command-ref/new-cli/nix3-flake)
-- [`nixos-rebuild` manual page, NixOS 26.05](https://github.com/NixOS/nixpkgs/blob/nixos-26.05/pkgs/by-name/ni/nixos-rebuild-ng/nixos-rebuild.8.scd)
+- [Nix manual: `nix flake`](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake)
+- [`nixos-rebuild` manual page](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ni/nixos-rebuild-ng/nixos-rebuild.8.scd)
 - [Nix issue 6443](https://github.com/NixOS/nix/issues/6443)

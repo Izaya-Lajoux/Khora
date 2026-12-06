@@ -54,7 +54,7 @@ On a machine that only reaches the boundary,
 - Good, because `flake.lock` replaces `devenv.lock`.
 - Bad, because the shell needs `--no-pure-eval`,
   which gives up the pure evaluation
-  that [ADR 0001](0001-abstraction-boundary-nix-with-flakes.md) relies on.
+  that [ADR 0001](0001-make-nix-with-flakes-the-boundary.md) relies on.
 
 ## More Information
 

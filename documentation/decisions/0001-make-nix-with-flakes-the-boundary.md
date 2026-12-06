@@ -36,7 +36,7 @@ whatever state the host starts from.
 - Bad, because flakes are an experimental feature,
   and their interface can change.
 - Bad, because Nix does not run natively on Windows
-  and needs a Linux layer ([ADR 0002](0002-nixos-wsl-on-windows.md)).
+  and needs a Linux layer ([ADR 0002](0002-host-the-linux-layer-on-windows-with-nixos-in-wsl.md)).
 
 ## Pros and Cons of the Options
 

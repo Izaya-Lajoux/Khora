@@ -1,14 +1,13 @@
-# Devenv
-.devenv*
-devenv.local.nix
-devenv.local.yaml
-
-# direnv
-.direnv
-
-# pre-commit
-.pre-commit-config.yaml
-
 # Output links that nix build creates.
 /result
 /result-*
+
+# Build output of Cargo.
+/target
+
+# Cache of direnv, and the Git hook configuration that the development shell links.
+/.direnv
+/.pre-commit-config.yaml
+
+# Settings of editors: the repository stays independent of any editor.
+/.idea

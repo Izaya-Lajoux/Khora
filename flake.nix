@@ -2,70 +2,59 @@
   description = "Khôra";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL/release-26.05";
+      # release-YY.MM of the NixOS release of nixpkgs, or main until NixOS-WSL publishes it.
+      url = "github:nix-community/NixOS-WSL/main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    crane.url = "github:ipetkov/crane";
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
+  # This file maps each output to a use case: the machines in hosts/,
+  # the rest in nix/, which nix/composition.nix assembles for each platform.
   outputs =
-    {
-      self,
-      nixpkgs,
-      nixos-wsl,
-    }:
+    inputs@{ self, nixpkgs, ... }:
     let
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      inherit (nixpkgs) lib;
 
-      # `nix fmt` applies these formatters.
-      # `nix flake check` fails if they change a tracked file or report an error.
-      treefmt = pkgs.treefmt.withConfig {
-        runtimeInputs = [
-          pkgs.dos2unix
-          pkgs.markdownlint-cli2
-          pkgs.nixfmt
-        ];
-        settings.formatter = {
-          line-endings = {
-            command = "dos2unix";
-            # --keepdate lets treefmt count only the files whose content changes.
-            options = [
-              "--keepdate"
-              "--quiet"
-            ];
-            includes = [ "*" ];
-            # Before nixfmt, which keeps carriage returns inside strings.
-            priority = -1;
-          };
-          nixfmt = {
-            command = "nixfmt";
-            includes = [ "*.nix" ];
-          };
-          markdownlint = {
-            command = "markdownlint-cli2";
-            # Fixes what it can and fails on the rest, such as long lines.
-            options = [ "--fix" ];
-            includes = [ "*.md" ];
-          };
-        };
-      };
+      # Platforms that build the game, its development shell and its checks.
+      systems = [ "x86_64-linux" ];
+
+      # Every directory in hosts/ is a host.
+      hosts = lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts));
+
+      project = lib.genAttrs systems (system: import ./nix/composition.nix { inherit inputs system; });
+      forEachSystem = function: lib.mapAttrs (_: function) project;
     in
     {
-      nixosConfigurations.workstation = nixpkgs.lib.nixosSystem {
-        modules = [
-          nixos-wsl.nixosModules.default
-          ./hosts/workstation/configuration.nix
-          { system.configurationRevision = self.rev or self.dirtyRev or null; }
-        ];
-      };
+      nixosConfigurations = lib.genAttrs hosts (
+        name:
+        lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./hosts/${name}/configuration.nix
+            { system.configurationRevision = self.rev or self.dirtyRev or null; }
+          ];
+        }
+      );
 
-      formatter.${system} = treefmt;
+      packages = forEachSystem (project: project.delivery // { default = project.delivery.game; });
 
-      checks.${system} = {
-        workstation = self.nixosConfigurations.workstation.config.system.build.toplevel;
-        format = treefmt.check self;
-      };
+      devShells = forEachSystem (project: {
+        default = project.development;
+      });
+
+      formatter = forEachSystem (project: project.formatting);
+
+      checks = forEachSystem (project: project.verification);
     };
 }
