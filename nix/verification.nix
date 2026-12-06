@@ -9,6 +9,7 @@
   # From the composition.
   root,
   rust,
+  rustWindows,
   delivery,
   formatting,
   advisory-db,
@@ -17,6 +18,18 @@
 let
   inherit (rust) craneLib commonArguments cargoArtifacts;
 
+  # Clippy for the platform of a toolchain. It checks the tests and the examples too,
+  # and a warning fails the check.
+  lintsFor =
+    platformRust:
+    platformRust.craneLib.cargoClippy (
+      platformRust.commonArguments
+      // {
+        inherit (platformRust) cargoArtifacts;
+        cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+      }
+    );
+
   # Each host builds as a check of its own system.
   hosts = lib.filterAttrs (
     _: host: host.config.nixpkgs.hostPlatform.system == stdenv.hostPlatform.system
@@ -24,17 +37,29 @@ let
 in
 {
   # The game.
-  inherit (delivery) game;
+  inherit (delivery) game game-windows;
 
   tests = craneLib.cargoTest (commonArguments // { inherit cargoArtifacts; });
 
-  lints = craneLib.cargoClippy (
-    commonArguments
+  # cargo runs the tests of another platform with the runner that crane sets: Wine for Windows.
+  # Nixpkgs never runs the check phase of a cross-compiled package, so they run in the build phase.
+  tests-windows = rustWindows.craneLib.mkCargoDerivation (
+    rustWindows.commonArguments
     // {
-      inherit cargoArtifacts;
-      cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+      inherit (rustWindows) cargoArtifacts;
+      pnameSuffix = "-test";
+      # Wine writes its prefix on first use, and the home directory of a build does not exist.
+      preBuild = "export WINEPREFIX=$TMPDIR/wine";
+      # Without this, Wine logs every device that a sandbox lacks.
+      WINEDEBUG = "-all";
+      buildPhaseCargoCommand = "cargoWithProfile test --locked";
     }
   );
+
+  lints = lintsFor rust;
+
+  # The code that only Windows compiles.
+  lints-windows = lintsFor rustWindows;
 
   # bans, licenses and sources, as deny.toml sets them.
   dependencies = craneLib.cargoDeny { inherit (commonArguments) src; };
