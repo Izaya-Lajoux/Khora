@@ -40,5 +40,6 @@ rec {
       delivery
       ;
     inherit (inputs.self) nixosConfigurations;
+    inherit (inputs) advisory-db;
   };
 }

@@ -1,0 +1,13 @@
+# https://lychee.cli.rs/
+# `nix flake check` runs lychee with --offline: it checks the links between files of the repository.
+# `lychee '**/*.md'` in the development shell also checks the links to the web.
+
+# Retries before a link counts as dead.
+max_retries = 4
+retry_wait_time = 2
+
+accept = [
+  "100..=103",
+  "200..=299",
+  "429", # Too many requests: a sign of rate limiting, not of a dead link.
+]

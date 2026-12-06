@@ -5,6 +5,7 @@
   dos2unix,
   markdownlint-cli2,
   nixfmt,
+  taplo,
   rust,
 }:
 treefmt.withConfig {
@@ -12,6 +13,7 @@ treefmt.withConfig {
     dos2unix
     markdownlint-cli2
     nixfmt
+    taplo
     rust.toolchain
   ];
   settings.formatter = {
@@ -35,6 +37,11 @@ treefmt.withConfig {
       # Fixes what it can and fails on the rest, such as long lines.
       options = [ "--fix" ];
       includes = [ "*.md" ];
+    };
+    taplo = {
+      command = "taplo";
+      options = [ "format" ];
+      includes = [ "*.toml" ];
     };
     rustfmt = {
       command = "rustfmt";
