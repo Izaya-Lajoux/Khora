@@ -42,6 +42,11 @@ and do not rely on an earlier conversation.
   whatever the language of the conversation.
 - A name uses the official term of the tool,
   one name for one concept, and no abbreviation of your own.
+- Before you apply or propose a practice,
+  look for the standard or the convention that governs it:
+  an RFC, a W3C or ISO standard,
+  or the guide of the tool or of a reference project.
+  Follow it, or say why not.
 - Beside each choice that is not obvious,
   a comment cites its reference:
   official documentation, a standard or a reference repository.
