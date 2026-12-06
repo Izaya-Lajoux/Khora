@@ -57,7 +57,7 @@ except the two that enter the shell:
 and each one runs from any directory of the repository.
 [`rust-toolchain.toml`](../rust-toolchain.toml) names the Rust toolchain.
 Continuous integration runs `nix flake check`
-on each push and each pull request,
+on each pull request,
 with [`check.yml`](../.github/workflows/check.yml).
 See [ADR 0004](decisions/0004-derive-the-development-shell-from-the-build-of-the-game.md),
 [ADR 0005](decisions/0005-declare-the-rust-toolchain-apart-from-the-operating-system.md),

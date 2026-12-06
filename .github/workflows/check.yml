@@ -1,8 +1,9 @@
 # Runs the same command as a workstation does.
 name: Check
 
+# Once for each change: a pull request is the only way into main,
+# and the pre-push hook has already run the same command on the branch.
 on:
-  push:
   pull_request:
 
 permissions:
