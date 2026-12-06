@@ -1,6 +1,6 @@
 # What a developer works in: the build environment of the game, the toolchain, the formatters,
 # the tools that a developer runs by hand, a script for each command of documentation/README.md,
-# and a Git hook that fails a commit if the formatters change a staged file.
+# and the Git hooks that check a commit, its message and a push.
 {
   # From Nixpkgs.
   lib,
@@ -18,11 +18,36 @@
   runGitHooks,
 }:
 let
+  # The Git hooks, which the shell installs on entry: https://git-scm.com/docs/githooks
+  # `--no-verify` skips a hook, so none of them is the only guard of a rule that
+  # `nix flake check` can verify: a hook runs a check earlier, or stops what cannot be undone.
   gitHooks = runGitHooks {
     src = root;
-    hooks.treefmt = {
-      enable = true;
-      package = formatting;
+    hooks = {
+      # Before a commit, on the staged files only, so that a commit stays fast.
+      treefmt = {
+        enable = true;
+        package = formatting;
+      };
+      # A large file or a secret stays in the history for good.
+      check-added-large-files.enable = true;
+      ripsecrets.enable = true;
+      # Two names that differ only in case cannot coexist on Windows or macOS.
+      check-case-conflicts.enable = true;
+
+      # The message of a commit: https://www.conventionalcommits.org/en/v1.0.0/
+      commitizen.enable = true;
+
+      # Before a push: every check, once, when the work leaves the workstation.
+      checks = {
+        enable = true;
+        name = "checks";
+        entry = "nix flake check";
+        language = "system";
+        pass_filenames = false;
+        always_run = true;
+        stages = [ "pre-push" ];
+      };
     };
   };
 
