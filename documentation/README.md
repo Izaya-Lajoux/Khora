@@ -46,6 +46,10 @@ The other commands come from the development shell.
 The development shell holds the build environment of the game,
 the formatters, the tools of the commands above and a Git hook:
 a commit fails if the formatters change a staged file.
+It also holds a script for each command above,
+except the two that enter the shell:
+`menu` lists them,
+and each one runs from any directory of the repository.
 [`rust-toolchain.toml`](../rust-toolchain.toml) names the Rust toolchain.
 Continuous integration runs `nix flake check`
 on each push and each pull request,
