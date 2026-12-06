@@ -15,7 +15,7 @@
 let
   inherit (rust) craneLib commonArguments cargoArtifacts;
 
-  # Each host builds as a check of its own platform.
+  # Each host builds as a check of its own system.
   hosts = lib.filterAttrs (
     _: host: host.config.nixpkgs.hostPlatform.system == stdenv.hostPlatform.system
   ) nixosConfigurations;
@@ -25,7 +25,7 @@ in
 
   tests = craneLib.cargoTest (commonArguments // { inherit cargoArtifacts; });
 
-  clippy = craneLib.cargoClippy (
+  lints = craneLib.cargoClippy (
     commonArguments
     // {
       inherit cargoArtifacts;
@@ -36,10 +36,10 @@ in
   format = formatting.check root;
 
   # bans, licenses and sources, as deny.toml sets them.
-  deny = craneLib.cargoDeny { inherit (commonArguments) src; };
+  dependencies = craneLib.cargoDeny { inherit (commonArguments) src; };
 
   # Known vulnerabilities in Cargo.lock, against the advisory database that flake.lock pins.
-  audit = craneLib.cargoAudit {
+  advisories = craneLib.cargoAudit {
     inherit (commonArguments) src;
     inherit advisory-db;
   };

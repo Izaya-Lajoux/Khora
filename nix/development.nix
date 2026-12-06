@@ -8,10 +8,10 @@
   rust,
   formatting,
   delivery,
-  run,
+  runGitHooks,
 }:
 let
-  gitHooks = run {
+  gitHooks = runGitHooks {
     src = root;
     hooks.treefmt = {
       enable = true;
