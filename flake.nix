@@ -24,20 +24,23 @@
   };
 
   # This file maps each output to a use case: the machines in hosts/,
-  # the rest in nix/, which nix/composition.nix assembles for each platform.
+  # the rest in nix/, which nix/composition.nix assembles for each system.
   outputs =
     inputs@{ self, nixpkgs, ... }:
     let
       inherit (nixpkgs) lib;
 
-      # Platforms that build the game, its development shell and its checks.
+      # Systems that build the game, its development shell and its checks.
       systems = [ "x86_64-linux" ];
 
       # Every directory in hosts/ is a host.
       hosts = lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts));
 
-      project = lib.genAttrs systems (system: import ./nix/composition.nix { inherit inputs system; });
-      forEachSystem = function: lib.mapAttrs (_: function) project;
+      # The use cases of each system.
+      compositions = lib.genAttrs systems (
+        system: import ./nix/composition.nix { inherit inputs system; }
+      );
+      forEachSystem = function: lib.mapAttrs (_: function) compositions;
     in
     {
       nixosConfigurations = lib.genAttrs hosts (
@@ -51,14 +54,16 @@
         }
       );
 
-      packages = forEachSystem (project: project.delivery // { default = project.delivery.game; });
+      packages = forEachSystem (
+        composition: composition.delivery // { default = composition.delivery.game; }
+      );
 
-      devShells = forEachSystem (project: {
-        default = project.development;
+      devShells = forEachSystem (composition: {
+        default = composition.development;
       });
 
-      formatter = forEachSystem (project: project.formatting);
+      formatter = forEachSystem (composition: composition.formatting);
 
-      checks = forEachSystem (project: project.verification);
+      checks = forEachSystem (composition: composition.verification);
     };
 }

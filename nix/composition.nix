@@ -1,4 +1,4 @@
-# Composition root of one platform: builds each use case and gives it what it depends on.
+# Composition root of one system: builds each use case and gives it what it depends on.
 { inputs, system }:
 let
   pkgs = import inputs.nixpkgs {
@@ -29,7 +29,7 @@ rec {
       formatting
       delivery
       ;
-    inherit (inputs.git-hooks.lib.${system}) run;
+    runGitHooks = inputs.git-hooks.lib.${system}.run;
   };
 
   verification = callPackages ./verification.nix {
