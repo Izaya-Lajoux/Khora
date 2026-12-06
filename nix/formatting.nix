@@ -4,6 +4,7 @@
   # From Nixpkgs.
   treefmt,
   dos2unix,
+  editorconfig-checker,
   markdownlint-cli2,
   nixfmt,
   taplo,
@@ -13,6 +14,7 @@
 treefmt.withConfig {
   runtimeInputs = [
     dos2unix
+    editorconfig-checker
     markdownlint-cli2
     nixfmt
     taplo
@@ -29,6 +31,12 @@ treefmt.withConfig {
       includes = [ "*" ];
       # Before nixfmt, which keeps carriage returns inside strings.
       priority = -1;
+    };
+    # Fixes nothing: fails on a file that breaks a rule of .editorconfig, such as a missing
+    # final newline, which no other formatter looks at in every file.
+    editorconfig = {
+      command = "editorconfig-checker";
+      includes = [ "*" ];
     };
     nixfmt = {
       command = "nixfmt";
