@@ -10,16 +10,24 @@ let
 
   # The root of the repository, so that no file depends on where it lives.
   root = ../.;
+
+  # The Rust toolchain and crane for the platform of a package set.
+  rustFor =
+    packages:
+    packages.callPackage ./shared/rust.nix {
+      inherit root;
+      inherit (inputs) crane;
+    };
 in
 rec {
-  # Shared by the use cases below.
-  rust = callPackage ./shared/rust.nix {
-    inherit root;
-    inherit (inputs) crane;
-  };
+  # Shared by the use cases below: one for each platform that the game ships to.
+  # Keep in step with `targets` in deny.toml.
+  rust = rustFor pkgs;
+  # The package set of crane's example: https://crane.dev/examples/cross-windows.html
+  rustWindows = rustFor pkgs.pkgsCross.mingw-msvcrt-x86_64;
 
   # One use case each, and one output of flake.nix each.
-  delivery = callPackages ./delivery.nix { inherit rust; };
+  delivery = callPackages ./delivery.nix { inherit root rust rustWindows; };
 
   development = callPackage ./development.nix {
     inherit
@@ -37,6 +45,7 @@ rec {
     inherit
       root
       rust
+      rustWindows
       delivery
       formatting
       ;
