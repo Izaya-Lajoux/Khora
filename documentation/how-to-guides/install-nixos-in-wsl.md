@@ -98,7 +98,7 @@ follow [Remove NixOS from WSL](remove-nixos-from-wsl.md).
 
 ## Related guides
 
-- [Enable flakes on NixOS](enable-flakes-on-nixos.md)
+- [Apply a host configuration](apply-a-host-configuration.md)
 - [Recover NixOS in WSL](recover-nixos-in-wsl.md)
 
 ## References

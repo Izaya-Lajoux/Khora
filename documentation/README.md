@@ -9,15 +9,27 @@ comes from the same locked inputs on every machine.
 Only the way to reach the boundary depends on the host.
 See [ADR 0001](decisions/0001-abstraction-boundary-nix-with-flakes.md).
 
-### Reach the boundary
+| Host | Guide |
+| --- | --- |
+| Windows | [Set up a Windows workstation](how-to-guides/set-up-a-windows-workstation.md) |
 
-| Host | Get Nix | Enable flakes |
+## Hosts
+
+On NixOS, this repository also declares the host itself.
+See [ADR 0003](decisions/0003-declare-nixos-hosts-in-the-repository-flake.md).
+
+| Host | Configuration | Platform |
 | --- | --- | --- |
-| Windows | [Install NixOS in WSL](how-to-guides/install-nixos-in-wsl.md) | [Enable flakes on NixOS](how-to-guides/enable-flakes-on-nixos.md) |
+| `workstation` | [`hosts/workstation/configuration.nix`](../hosts/workstation/configuration.nix) | NixOS in WSL |
 
-To recover or remove NixOS in WSL,
-see [Recover NixOS in WSL](how-to-guides/recover-nixos-in-wsl.md)
-and [Remove NixOS from WSL](how-to-guides/remove-nixos-from-wsl.md).
+## Checks
+
+`nix fmt` applies the formatters
+that [`flake.nix`](../flake.nix) declares.
+`nix flake check` builds every host
+and fails if `nix fmt` would change a tracked file
+or report an error that it cannot fix,
+such as a line longer than 72 characters.
 
 ## Documentation map
 

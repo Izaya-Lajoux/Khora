@@ -1,8 +1,9 @@
 # Writing style
 
 This page states the rules for every page in `documentation/`.
-The line-break rules also apply to every Markdown file
-in the repository.
+The line-break rules apply to every Markdown file in the repository.
+`nix flake check` verifies the rules that a tool can verify,
+and `nix fmt` fixes those that a tool can fix.
 
 ## Requirement levels
 
@@ -74,6 +75,10 @@ such as a phone.
 - A break inside a sentence MUST fall at a clause or phrase boundary.
 - Tables, code blocks and lines where no space follows column 72,
   such as a long URL, are exempt.
+
+## Formatting
+
+- Every file MUST keep the format that `nix fmt` gives it.
 
 ## References
 
