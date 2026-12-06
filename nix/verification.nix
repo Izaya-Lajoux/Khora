@@ -11,6 +11,7 @@
   rust,
   rustWindows,
   delivery,
+  development,
   formatting,
   advisory-db,
   nixosConfigurations,
@@ -69,6 +70,9 @@ in
     inherit (commonArguments) src;
     inherit advisory-db;
   };
+
+  # The development shell, with its scripts.
+  development-shell = development;
 
   # The files of the repository.
   format = formatting.check root;

@@ -47,6 +47,7 @@ rec {
       rust
       rustWindows
       delivery
+      development
       formatting
       ;
     inherit (inputs) advisory-db;

@@ -38,7 +38,7 @@ The other commands come from the development shell.
 | `nix run .#game-windows` | Builds the game for Windows and runs it on Windows, from WSL. |
 | `nix build .#game-windows` | Builds the game for Windows in `result/`, with the page of third-party licenses. |
 | `nix fmt` | Applies the formatters. |
-| `nix flake check` | Builds every host and the game for Linux and for Windows, runs the tests of the game and Clippy for both, the tests for Windows under Wine, checks the dependencies and the links between files of the repository, and fails if `nix fmt` would change a tracked file or report an error that it cannot fix. |
+| `nix flake check` | Builds every host, the development shell and the game for Linux and for Windows, runs the tests of the game and Clippy for both, the tests for Windows under Wine, checks the dependencies and the links between files of the repository, and fails if `nix fmt` would change a tracked file or report an error that it cannot fix. |
 | `cargo deny check` | Checks the dependencies with [cargo-deny](https://embarkstudios.github.io/cargo-deny/), as [`deny.toml`](../deny.toml) sets: advisories, bans, licenses and sources. Needs the network, for the advisory database. |
 | `lychee .` | Checks the links of the tracked documents with [lychee](https://lychee.cli.rs/), links to the web included, as [`lychee.toml`](../lychee.toml) sets. Needs the network. |
 | `cargo about generate about.hbs --output-file licenses.html` | Writes the page of third-party licenses with [cargo-about](https://embarkstudios.github.io/cargo-about/), from [`about.hbs`](../about.hbs) and the licenses that [`about.toml`](../about.toml) accepts. |
