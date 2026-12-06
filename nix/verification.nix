@@ -56,7 +56,7 @@ in
       }
       ''
         cd ${root}
-        lychee --offline --no-progress --include-fragments '**/*.md'
+        lychee --offline --no-progress .
         touch $out
       '';
 }

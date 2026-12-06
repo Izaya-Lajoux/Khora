@@ -5,6 +5,9 @@
 # Build output of Cargo.
 /target
 
+# Page of third-party licenses that cargo-about writes.
+/licenses.html
+
 # Cache of direnv, and the Git hook configuration that the development shell links.
 /.direnv
 /.pre-commit-config.yaml
