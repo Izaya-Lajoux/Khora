@@ -3,86 +3,90 @@ status: accepted
 date: 2026-12-06
 ---
 
-# Take the Rust toolchain from rust-overlay
+# Declare the Rust toolchain apart from the operating system
 
 ## Context and Problem Statement
 
-The game is written in Rust and builds with a nightly toolchain.
-NixOS 26.05 provides Rust 1.95.0 and no nightly.
-Which source provides the toolchain,
-and which file names its version?
+The game is written in Rust.
+Rust publishes a stable release every six weeks
+and a nightly release every night,
+while a NixOS release receives only conservative updates.
+The project chooses its toolchain on its own schedule,
+nightly releases included.
+Which source provides the toolchain, and what declares it?
+
+## Decision Drivers
+
+- The project, not the release of the operating system,
+  chooses the toolchain.
+- Every machine gets the same toolchain, pinned by the lock file.
+- One declaration that Nix and the tools outside Nix both read,
+  such as rustup and editors.
+- No manual step, such as a hash, when the toolchain changes.
 
 ## Considered Options
 
-1. Nixpkgs `rustc` and `cargo`
-2. rustup
-3. fenix
-4. rust-overlay
+1. The toolchain of the operating system's package set
+2. rustup, the upstream installer
+3. The toolchain file, built by Nix through fenix
+4. The toolchain file, built by Nix through rust-overlay
 
 ## Decision Outcome
 
-Chosen option: "rust-overlay",
-because it builds the toolchain that `rust-toolchain.toml` names,
-for any upstream version, with its components and targets,
-without a hash to maintain,
-and rustup reads the same file.
+Chosen option: "The toolchain file, built by Nix through rust-overlay",
+because the standard toolchain file then declares the toolchain
+for Nix, rustup and editors alike,
+any upstream toolchain is available,
+and a change needs no hash.
 
 ### Consequences
 
-- Good, because `rust-toolchain.toml` alone chooses the toolchain
+- Good, because one file chooses the toolchain
   of the development shell, the package and the formatters.
-- Good, because a component or a target is one line in that file.
-- Bad, because the toolchain comes from `static.rust-lang.org`
-  and not from `cache.nixos.org`:
-  each machine downloads each version once.
-- Bad, because rust-overlay declares only its overlay output stable,
-  so the flake imports Nixpkgs again with that overlay.
-- Bad, because a version newer than the locked rust-overlay revision
-  needs `nix flake update rust-overlay` first.
+- Good, because the same file declares components and targets,
+  such as a Windows target.
+- Bad, because the toolchain comes from the distribution server
+  of the Rust project, not from the Nix binary cache:
+  each machine downloads each toolchain once.
+- Bad, because a toolchain newer than the index
+  that the lock file pins
+  needs that input updated first.
 
 ### Confirmation
 
 In the development shell,
-`rustc --version` prints the version that `rust-toolchain.toml` names.
+`rustc --version` reports the toolchain that the toolchain file names.
 
 ## Pros and Cons of the Options
 
-### Nixpkgs `rustc` and `cargo`
+### The toolchain of the operating system's package set
 
-- Good, because `cache.nixos.org` serves them.
-- Bad, because the NixOS release chooses the version,
-  and Nixpkgs provides no nightly.
-- Bad, because they ignore `rust-toolchain.toml`.
+- Good, because the Nix binary cache serves it.
+- Bad, because the release of the operating system
+  chooses the version, and it offers no nightly release.
+- Bad, because it ignores the toolchain file.
 
-### rustup
+### rustup, the upstream installer
 
-- Good, because it is the upstream installer
-  and reads `rust-toolchain.toml`.
-- Bad, because it installs the toolchain in the home directory,
-  outside the Nix store and outside `flake.lock`.
+- Good, because it reads the toolchain file.
+- Bad, because it installs the toolchain
+  outside the Nix store and outside the lock file.
 
-### fenix
+### The toolchain file, built by Nix through fenix
 
-- Good, because it also builds the toolchain
-  that `rust-toolchain.toml` names,
-  and provides a nightly `rust-analyzer`.
-- Bad, because in pure evaluation mode,
-  each version needs the hash of its manifest.
+- Good, because it builds the same toolchain
+  and also provides a nightly `rust-analyzer`.
+- Bad, because in pure evaluation,
+  each toolchain needs the hash of its manifest.
 
 ## More Information
 
-Rules:
+Revisit if the package set of the operating system
+follows each Rust release,
+or if the game leaves Rust.
 
-- `rust-toolchain.toml` MUST name a dated toolchain,
-  such as `nightly-2026-12-05`, and not a bare channel such as `nightly`:
-  rustup and Nix would resolve a bare channel at different times.
-- The flake MUST take every Rust tool from that file.
-
-Revisit if Nixpkgs ships each Rust release within weeks.
-
+- [Rust book: how Rust is made and nightly Rust](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html)
 - [rustup book: the toolchain file](https://rust-lang.github.io/rustup/overrides.html#the-toolchain-file)
 - [rust-overlay](https://github.com/oxalica/rust-overlay)
 - [fenix](https://github.com/nix-community/fenix)
 - [Nixpkgs manual: using community maintained Rust toolchains](https://nixos.org/manual/nixpkgs/stable/#using-community-maintained-rust-toolchains)
-- [Nixpkgs 26.05: default Rust version, `rust`](https://github.com/NixOS/nixpkgs/blob/nixos-26.05/pkgs/top-level/all-packages.nix)
-- [Rust release announcements](https://blog.rust-lang.org/releases/)

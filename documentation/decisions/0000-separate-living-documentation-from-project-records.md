@@ -3,82 +3,86 @@ status: accepted
 date: 2026-12-06
 ---
 
-# Host the Linux layer on Windows with NixOS in WSL
+# Separate living documentation from project records
 
 ## Context and Problem Statement
 
-A Windows workstation keeps Windows as its operating system.
-Nix needs Linux.
-Which Linux layer reaches the boundary on a Windows workstation?
+The repository will hold the game for years,
+and its code will keep changing.
+Two kinds of writing then live side by side:
+documentation that must stay true of the current code,
+and records of the project's own work, such as decisions,
+that must stay true of the moment they were written.
+How does the repository organize them?
 
 ## Decision Drivers
 
-- The whole Linux layer is declared as code,
-  like the project above it.
-- Windows keeps running: switching systems needs no reboot.
-- The layer can be destroyed and rebuilt from the repository.
-- The game can use the full power of the GPU.
+- Documentation stays true while the code changes.
+- The reasons for a past choice stay readable after the code moves on.
+- A clone of the repository holds everything needed to work on it.
+- Each document serves one purpose, so that it stays small.
 
 ## Considered Options
 
-1. A mainstream distribution in WSL, with Nix installed on it
-2. NixOS in WSL
-3. NixOS in a virtual machine, such as Hyper-V
-4. NixOS on bare metal, beside Windows
+1. A single README
+2. Diátaxis for every document, with decisions as explanation
+3. Diátaxis for living documentation, with project records apart
+4. An external wiki
 
 ## Decision Outcome
 
-Chosen option: "NixOS in WSL",
-because the Nix language then declares the whole Linux layer,
-from the distribution to the project,
-while Windows keeps running.
+Chosen option: "Diátaxis for living documentation,
+with project records apart",
+because the two kinds age in opposite ways:
+living documentation changes with the code,
+a record keeps the reasoning of its time,
+and each structure then serves one of them.
 
 ### Consequences
 
-- Good, because the Linux layer is code:
-  a new workstation rebuilds it from the repository.
-- Good, because Windows and Linux run side by side and share files.
-- Bad, because Linux in WSL reaches the GPU through a virtual GPU,
-  so the game runs on Windows itself,
-  and its Windows build needs a decision of its own.
-- Bad, because it depends on NixOS-WSL, a community project
-  whose releases follow the releases of NixOS with a delay.
+- Good, because each living page keeps the single purpose
+  of its Diátaxis type.
+- Good, because a record keeps its reasoning
+  after the code that it describes has changed.
+- Good, because one commit changes the code
+  and the documents that it affects.
+- Bad, because the repository holds more files than a single README,
+  and keeping each one small takes discipline.
 
 ### Confirmation
 
-A NixOS-WSL distribution becomes a host of this repository
-with the steps of the Windows workstation guide alone.
+Every document belongs to exactly one Diátaxis type
+or one kind of project record.
 
 ## Pros and Cons of the Options
 
-### A mainstream distribution in WSL, with Nix installed on it
+### A single README
 
-- Good, because it adds Nix to a distribution
-  that many tools target.
-- Bad, because the distribution itself stays outside Nix:
-  its own package manager installs its packages and services.
+- Good, because one file is the smallest structure.
+- Bad, because one page then mixes the showcase, the guides,
+  the reference and the reasons, and grows with all of them.
 
-### NixOS in a virtual machine, such as Hyper-V
+### Diátaxis for every document, with decisions as explanation
 
-- Good, because the virtual machine runs apart from Windows
-  and supports checkpoints.
-- Bad, because it adds a machine to manage beside Windows:
-  memory, disk and network.
+- Good, because one framework covers every document.
+- Bad, because an explanation changes with the product,
+  while a decision record keeps the reasoning of its time.
 
-### NixOS on bare metal, beside Windows
+### An external wiki
 
-- Good, because Linux then has direct access to the GPU.
-- Bad, because switching between Windows and Linux needs a reboot.
+- Good, because it allows edits without a commit.
+- Bad, because a clone of the repository does not contain it.
+- Bad, because one change cannot update the code
+  and its documentation together.
 
 ## More Information
 
-Revisit if the game must run on Linux with direct access to the GPU:
-a new decision then adds NixOS on bare metal.
+The [writing style](../reference/writing-style.md)
+sets the conventions that follow from this decision.
 
-Unverified: how far graphics performance in WSL
-falls behind Windows on the same GPU.
+Revisit if the living documentation drifts from the code
+despite those conventions.
 
-- [NixOS-WSL documentation](https://nix-community.github.io/NixOS-WSL/)
-- [WSL: run Linux GUI apps, on the virtual GPU](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps)
-- [Nix manual: supported platforms](https://nix.dev/manual/nix/stable/installation/supported-platforms)
-- [Hyper-V checkpoints](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/checkpoints)
+- [Diátaxis](https://diataxis.fr/)
+- [Architectural decision records](https://adr.github.io/)
+- [MADR](https://adr.github.io/madr/)

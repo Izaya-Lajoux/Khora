@@ -3,15 +3,15 @@ status: accepted
 date: 2026-12-06
 ---
 
-# Activate the development environment with direnv
+# Load the development shell with direnv
 
 ## Context and Problem Statement
 
 The development shell exists once, in the flake.
 Terminals, editors, language servers and Git hooks
-all need that same environment,
+all need its environment,
 and each of them starts its processes in its own way.
-How does every tool get the environment of the repository?
+How does every tool get the environment of the development shell?
 
 ## Decision Drivers
 
@@ -71,7 +71,7 @@ finds the toolchain that the toolchain file names.
 
 - Good, because it reloads the environment natively.
 - Bad, because it requires that framework,
-  which [ADR 0004](0004-derive-the-development-environment-from-the-build.md)
+  which [ADR 0004](0004-derive-the-development-shell-from-the-build-of-the-game.md)
   rejects.
 
 ## More Information
