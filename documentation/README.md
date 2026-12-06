@@ -26,8 +26,9 @@ See [ADR 0003](decisions/0003-declare-the-hosts-in-the-project-repository.md).
 ## Commands
 
 Run these commands in the repository root.
-[`flake.nix`](../flake.nix) wires each one
+[`flake.nix`](../flake.nix) wires each `nix` command
 to its component in [`nix/`](../nix).
+The other commands come from the development shell.
 
 | Command | Effect |
 | --- | --- |
@@ -35,18 +36,22 @@ to its component in [`nix/`](../nix).
 | `nix develop` | Starts the development shell without direnv. |
 | `nix run` | Builds and runs the game. |
 | `nix fmt` | Applies the formatters. |
-| `nix flake check` | Builds every host and the game, runs the tests of the game and Clippy, and fails if `nix fmt` would change a tracked file or report an error that it cannot fix. |
+| `nix flake check` | Builds every host and the game, runs the tests of the game and Clippy, checks the dependencies and the links between files of the repository, and fails if `nix fmt` would change a tracked file or report an error that it cannot fix. |
+| `cargo deny check` | Checks the dependencies with [cargo-deny](https://embarkstudios.github.io/cargo-deny/), as [`deny.toml`](../deny.toml) sets: advisories, bans, licenses and sources. Needs the network, for the advisory database. |
+| `lychee .` | Checks the links of the tracked documents with [lychee](https://lychee.cli.rs/), links to the web included, as [`lychee.toml`](../lychee.toml) sets. Needs the network. |
+| `cargo about generate about.hbs --output-file licenses.html` | Writes the page of third-party licenses with [cargo-about](https://embarkstudios.github.io/cargo-about/), from [`about.hbs`](../about.hbs) and the licenses that [`about.toml`](../about.toml) accepts. |
 
 The development shell holds the build environment of the game,
-the formatters and a Git hook:
+the formatters, the tools of the commands above and a Git hook:
 a commit fails if the formatters change a staged file.
 [`rust-toolchain.toml`](../rust-toolchain.toml) names the Rust toolchain.
 Continuous integration runs `nix flake check`
 on each push, with [`check.yml`](../.github/workflows/check.yml).
 See [ADR 0004](decisions/0004-derive-the-development-environment-from-the-build.md),
 [ADR 0005](decisions/0005-declare-the-rust-toolchain-apart-from-the-operating-system.md),
-[ADR 0006](decisions/0006-activate-the-development-environment-with-direnv.md)
-and [ADR 0007](decisions/0007-build-the-rust-code-with-crane.md).
+[ADR 0006](decisions/0006-activate-the-development-environment-with-direnv.md),
+[ADR 0007](decisions/0007-build-the-rust-code-with-crane.md)
+and [ADR 0008](decisions/0008-build-with-a-dated-nightly-rust-toolchain.md).
 
 ## Documentation map
 
