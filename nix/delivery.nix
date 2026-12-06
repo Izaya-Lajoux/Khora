@@ -1,5 +1,8 @@
 # What the project delivers.
-{ rust }:
+{
+  # From the composition.
+  rust,
+}:
 {
   game = rust.craneLib.buildPackage (
     rust.commonArguments

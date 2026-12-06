@@ -1,3 +1,5 @@
+# The workstation: NixOS in WSL, with what a clone of this repository needs before its
+# development shell loads: Nix with flakes, Git and direnv.
 { inputs, ... }:
 {
   imports = [ inputs.nixos-wsl.nixosModules.default ];

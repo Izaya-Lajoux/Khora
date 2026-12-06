@@ -1,11 +1,13 @@
-# Shared by development and verification: `nix fmt` and the Git hook apply these formatters,
+# What gives every file its format: `nix fmt` and the Git hook apply these formatters,
 # and `nix flake check` fails if they change a tracked file or report an error.
 {
+  # From Nixpkgs.
   treefmt,
   dos2unix,
   markdownlint-cli2,
   nixfmt,
   taplo,
+  # From the composition.
   rust,
 }:
 treefmt.withConfig {
