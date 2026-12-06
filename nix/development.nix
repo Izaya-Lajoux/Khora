@@ -1,13 +1,16 @@
-# What a developer works in: the build environment of the game, the toolchain,
-# the formatters, and a Git hook that fails a commit if the formatters change a staged file.
+# What a developer works in: the build environment of the game, the toolchain, the formatters,
+# the tools that a developer runs by hand, and a Git hook that fails a commit
+# if the formatters change a staged file.
 {
+  # From Nixpkgs.
   cargo-about,
   cargo-deny,
   lychee,
+  # From the composition.
   root,
   rust,
-  formatting,
   delivery,
+  formatting,
   runGitHooks,
 }:
 let

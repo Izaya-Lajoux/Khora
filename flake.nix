@@ -1,3 +1,5 @@
+# This file maps each output to a use case: the machines in hosts/,
+# the rest in nix/, which nix/composition.nix assembles for each system.
 {
   description = "Khôra";
 
@@ -23,8 +25,6 @@
     };
   };
 
-  # This file maps each output to a use case: the machines in hosts/,
-  # the rest in nix/, which nix/composition.nix assembles for each system.
   outputs =
     inputs@{ self, nixpkgs, ... }:
     let

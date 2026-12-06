@@ -1,11 +1,13 @@
 # Shared by every use case: the toolchain of rust-toolchain.toml, and crane,
 # which builds the dependencies once for the package and every check.
 {
+  # From Nixpkgs, with the overlay of rust-overlay.
   lib,
   pkgs,
   rust-bin,
-  crane,
+  # From the composition.
   root,
+  crane,
 }:
 let
   # rustup reads the same file, so both name the same toolchain.

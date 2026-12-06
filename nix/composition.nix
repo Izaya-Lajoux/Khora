@@ -17,29 +17,30 @@ rec {
     inherit root;
     inherit (inputs) crane;
   };
-  formatting = callPackage ./shared/formatting.nix { inherit rust; };
 
-  # One use case each.
+  # One use case each, and one output of flake.nix each.
   delivery = callPackages ./delivery.nix { inherit rust; };
 
   development = callPackage ./development.nix {
     inherit
       root
       rust
-      formatting
       delivery
+      formatting
       ;
     runGitHooks = inputs.git-hooks.lib.${system}.run;
   };
+
+  formatting = callPackage ./formatting.nix { inherit rust; };
 
   verification = callPackages ./verification.nix {
     inherit
       root
       rust
-      formatting
       delivery
+      formatting
       ;
-    inherit (inputs.self) nixosConfigurations;
     inherit (inputs) advisory-db;
+    inherit (inputs.self) nixosConfigurations;
   };
 }
