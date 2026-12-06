@@ -44,8 +44,13 @@ The other commands come from the development shell.
 | `cargo about generate about.hbs --output-file licenses.html` | Writes the page of third-party licenses with [cargo-about](https://embarkstudios.github.io/cargo-about/), from [`about.hbs`](../about.hbs) and the licenses that [`about.toml`](../about.toml) accepts. |
 
 The development shell holds the build environment of the game,
-the formatters, the tools of the commands above and a Git hook:
-a commit fails if the formatters change a staged file.
+the formatters, the tools of the commands above and the Git hooks.
+A commit fails if the formatters change a staged file,
+if it adds a large file, a secret
+or a name that differs from another only in case,
+or if its message does not follow
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+A push fails if `nix flake check` fails.
 It also holds a script for each command above,
 except the two that enter the shell:
 `menu` lists them,
