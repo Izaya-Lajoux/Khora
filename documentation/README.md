@@ -104,7 +104,7 @@ with the workflows of [`.github/workflows`](../.github/workflows):
 
 | Workflow | When | What |
 | --- | --- | --- |
-| [`check.yml`](../.github/workflows/check.yml) | Each pull request | `check`, then `build`, with what Cargo compiled in the cache |
+| [`check.yml`](../.github/workflows/check.yml) | Each pull request | `check`, then `build` |
 | [`advisories.yml`](../.github/workflows/advisories.yml) | Each day | cargo-audit, against the latest advisory database |
 | [`update.yml`](../.github/workflows/update.yml) | Each week | `devenv update`, then `check`, then a pull request |
 

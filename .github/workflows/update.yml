@@ -23,8 +23,6 @@ jobs:
         with:
           persist-credentials: false # The action below pushes with its own token.
       - uses: ./.github/actions/development-shell
-        with:
-          cargo-cache: true
       - run: devenv update
       - run: devenv shell -- check
       # The development shell installs its Git hooks in the checkout, and the action below commits
