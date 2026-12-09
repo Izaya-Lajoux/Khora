@@ -2,8 +2,8 @@
 
 This page states the rules for every page in `documentation/`.
 The line-break rules apply to every Markdown file in the repository.
-`nix flake check` verifies the rules that a tool can verify,
-and `nix fmt` fixes those that a tool can fix.
+`check format` verifies the rules that a tool can verify,
+and `fix format` fixes those that a tool can fix.
 
 ## Requirement levels
 
@@ -15,7 +15,7 @@ when, and only when, they appear in all capitals, as shown here.
 
 ## Documents
 
-- The root `README.md` MUST remain the showcase of the game.
+- The root `README.md` MUST remain the showcase of the project.
   Development documentation starts in `documentation/README.md`.
 - Every other page, except a `README.md` landing page,
   MUST belong to exactly one Diátaxis type
@@ -117,7 +117,7 @@ such as a phone.
 
 ## Formatting
 
-- Every file MUST keep the format that `nix fmt` gives it.
+- Every file MUST keep the format that `treefmt` gives it.
 
 ## References
 
