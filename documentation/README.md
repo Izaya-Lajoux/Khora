@@ -106,7 +106,7 @@ with the workflows of [`.github/workflows`](../.github/workflows):
 | --- | --- | --- |
 | [`check.yml`](../.github/workflows/check.yml) | Each pull request | `check`, then `build` |
 | [`advisories.yml`](../.github/workflows/advisories.yml) | Each day | cargo-audit, against the latest advisory database |
-| [`update.yml`](../.github/workflows/update.yml) | Each week | `devenv update`, then `check`, then a pull request |
+| [`update.yml`](../.github/workflows/update.yml) | Each week | `devenv update`, then a pull request, which `check.yml` checks once its run is approved |
 
 `gh run list` lists the runs of the workflows;
 `gh run view RUN --log-failed` prints the log

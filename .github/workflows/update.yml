@@ -1,8 +1,9 @@
-# Updates the inputs of devenv.lock each week, runs every check on the result, and proposes it
-# as a pull request. Dependabot covers Cargo and the actions: .github/dependabot.yml.
-# A pull request that GITHUB_TOKEN opens starts no workflow, so this one checks before it opens:
-# https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication#using-the-github_token-in-a-workflow
+# Updates the inputs of devenv.lock each week and proposes the result as a pull request.
+# Dependabot covers Cargo and the actions: .github/dependabot.yml.
 # The repository must let GitHub Actions create pull requests, in its settings.
+# check.yml runs on that pull request once someone with write access approves the run, as for
+# every pull request that GITHUB_TOKEN opens or updates:
+# https://docs.github.com/en/actions/concepts/security/github_token
 name: Update
 
 on:
@@ -22,17 +23,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # The action below pushes with its own token.
+      # devenv alone: devenv update enters no shell, so no Git hook gets installed.
       - uses: ./.github/actions/development-shell
       - run: devenv update
-      - run: devenv shell -- check
-      # The development shell installs its Git hooks in the checkout, and the action below commits
-      # outside that shell, where the tools of the hooks are missing. The step above has run every
-      # check that they would: https://git-scm.com/docs/githooks#_description
-      - run: git config core.hooksPath /dev/null
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: update/devenv-lock
           delete-branch: true
           commit-message: "chore: update the inputs of devenv.lock"
           title: "chore: update the inputs of devenv.lock"
-          body: "`devenv update`, then `check`: every check passed."
+          body: "`devenv update`. Approve the run of check.yml to check the result."
