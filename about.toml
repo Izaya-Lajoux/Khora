@@ -1,8 +1,8 @@
 # https://embarkstudios.github.io/cargo-about/cli/generate/config.html
-# `cargo about generate about.hbs --output-file licenses.html` writes the page.
+# `build licenses` writes the page to target/licenses.html.
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
-private = { ignore = true } # The game is not published; its own crates carry no license.
+private = { ignore = true } # The project is not published; its own crates carry no license.
 # Keep in step with `allow` in deny.toml.
 accepted = [
   "Apache-2.0 WITH LLVM-exception",

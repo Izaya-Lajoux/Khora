@@ -1,0 +1,11 @@
+[package]
+name = "configurator-headless"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true # Private: deny.toml and about.toml then ask for no license.
+authors.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

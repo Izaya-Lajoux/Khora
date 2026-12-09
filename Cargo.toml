@@ -1,20 +1,61 @@
-[package]
-name = "khora"
+[workspace]
+resolver = "3"
+members = [
+  "source/configurators/headless",
+  "toolchain/application",
+  "toolchain/configurator",
+  "toolchain/driven-adapters/for-executing-jobs/development-shell",
+  "toolchain/driven-adapters/for-executing-jobs/test-double",
+  "toolchain/driven-adapters/for-inspecting-changes/git",
+  "toolchain/driven-adapters/for-inspecting-changes/test-double",
+  "toolchain/driven-adapters/for-reporting-progress/terminal",
+  "toolchain/driven-adapters/for-reporting-progress/test-double",
+  "toolchain/driven-ports/for-executing-jobs",
+  "toolchain/driven-ports/for-inspecting-changes",
+  "toolchain/driven-ports/for-reporting-progress",
+  "toolchain/driving-adapters/for-operating-repository/command-line",
+  "toolchain/driving-ports/for-operating-repository",
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 authors = ["Izaya Lajoux"]
 publish = false
 
+[workspace.dependencies]
+# Without the default features: no colors, so no terminal crates for each platform.
+clap = { version = "4", default-features = false, features = [
+  "derive",
+  "error-context",
+  "help",
+  "std",
+  "usage",
+] }
+serde_json = "1"
+toolchain-application = { path = "toolchain/application" }
+toolchain-driven-adapter-for-executing-jobs-development-shell = { path = "toolchain/driven-adapters/for-executing-jobs/development-shell" }
+toolchain-driven-adapter-for-executing-jobs-test-double = { path = "toolchain/driven-adapters/for-executing-jobs/test-double" }
+toolchain-driven-adapter-for-inspecting-changes-git = { path = "toolchain/driven-adapters/for-inspecting-changes/git" }
+toolchain-driven-adapter-for-inspecting-changes-test-double = { path = "toolchain/driven-adapters/for-inspecting-changes/test-double" }
+toolchain-driven-adapter-for-reporting-progress-terminal = { path = "toolchain/driven-adapters/for-reporting-progress/terminal" }
+toolchain-driven-adapter-for-reporting-progress-test-double = { path = "toolchain/driven-adapters/for-reporting-progress/test-double" }
+toolchain-driven-port-for-executing-jobs = { path = "toolchain/driven-ports/for-executing-jobs" }
+toolchain-driven-port-for-inspecting-changes = { path = "toolchain/driven-ports/for-inspecting-changes" }
+toolchain-driven-port-for-reporting-progress = { path = "toolchain/driven-ports/for-reporting-progress" }
+toolchain-driving-adapter-for-operating-repository-command-line = { path = "toolchain/driving-adapters/for-operating-repository/command-line" }
+toolchain-driving-port-for-operating-repository = { path = "toolchain/driving-ports/for-operating-repository" }
+
 # Based on the Embark standard lints, version 6: https://github.com/EmbarkStudios/rust-ecosystem
 # Left out: the lints that Clippy has since removed or renamed.
 # A group comes first (priority -1), so that a single lint can override it.
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code = "deny" # #[allow(unsafe_code)] where a module needs it, with the reason.
 future_incompatible = { level = "warn", priority = -1 }
 nonstandard_style = { level = "warn", priority = -1 }
 rust_2018_idioms = { level = "warn", priority = -1 }
 
-[lints.clippy]
+[workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 await_holding_lock = "warn"
 char_lit_as_u8 = "warn"

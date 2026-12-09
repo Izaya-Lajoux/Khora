@@ -22,12 +22,9 @@ and [ADR 0003](../decisions/0003-declare-the-hosts-in-the-project-repository.md)
    HOST_NAME=workstation
    ```
 
-2. If you created files for the host, add them to the Git index,
-   because Nix only sees the files that Git tracks.
-
-   ```bash
-   git add "hosts/$HOST_NAME"
-   ```
+2. If you created files for the host,
+   declare it as a machine in [`nix/hosts.nix`](../../nix/hosts.nix),
+   as `workstation` is.
 
 3. If the host ran NixOS before this repository declared it,
    compare `system.stateVersion` in both files:
@@ -40,14 +37,16 @@ and [ADR 0003](../decisions/0003-declare-the-hosts-in-the-project-repository.md)
    copy the value of `/etc/nixos/configuration.nix`
    into `hosts/$HOST_NAME/configuration.nix`.
 
-4. As your user, not as root, build and activate the configuration.
+4. As your user, not as root, build and activate the configuration
+   with the `switch` command of the development shell.
    Nix refuses to read as root a repository that your user owns;
-   `--sudo` runs only the activation as root.
-   Always pass `--flake`:
-   without it, `nixos-rebuild` uses the configuration in `/etc/nixos`.
+   the command runs only the activation as root.
+   The host may lack devenv before its first activation:
+   `nix shell` provides it from the Nixpkgs revision of `devenv.lock`.
 
    ```bash
-   nixos-rebuild switch --flake ".#$HOST_NAME" --sudo
+   revision="$(nix eval --impure --raw --expr '(builtins.fromJSON (builtins.readFile ./devenv.lock)).nodes.nixpkgs.locked.rev')"
+   nix shell "github:NixOS/nixpkgs/$revision#devenv" --command devenv shell -- switch "$HOST_NAME"
    ```
 
 ## Verification
@@ -55,13 +54,15 @@ and [ADR 0003](../decisions/0003-declare-the-hosts-in-the-project-repository.md)
 ```bash
 nixos-version --configuration-revision
 nix config show experimental-features
+devenv version
 ```
 
 The commands print, in order:
 
 1. the Git commit of the repository,
    with the suffix `-dirty` if the working tree had uncommitted changes;
-2. a list that contains `flakes` and `nix-command`.
+2. a list that contains `flakes` and `nix-command`;
+3. the version of devenv that [`devenv.yaml`](../../devenv.yaml) requires.
 
 If NixOS no longer starts, follow the
 [NixOS-WSL troubleshooting guide](https://nix-community.github.io/NixOS-WSL/troubleshooting/index.html).
@@ -83,6 +84,7 @@ then unregister the distribution with the
 
 - [NixOS-WSL documentation](https://nix-community.github.io/NixOS-WSL/)
 - [NixOS manual: `system.stateVersion`](https://nixos.org/manual/nixos/stable/options.html#opt-system.stateVersion)
-- [Nix manual: `nix flake`](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake)
+- [devenv: machines](https://devenv.sh/machines/)
+- [Nix manual: `nix shell`](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-env-shell)
 - [`nixos-rebuild` manual page](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ni/nixos-rebuild-ng/nixos-rebuild.8.scd)
 - [Nix issue 6443](https://github.com/NixOS/nix/issues/6443)

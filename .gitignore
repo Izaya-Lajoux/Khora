@@ -1,12 +1,5 @@
-# Output links that nix build creates.
-/result
-/result-*
-
 # Build output of Cargo.
 /target
-
-# Page of third-party licenses that cargo-about writes.
-/licenses.html
 
 # Cache of direnv, and the Git hook configuration that the development shell links.
 /.direnv
@@ -14,3 +7,7 @@
 
 # Settings of editors: the repository stays independent of any editor.
 /.idea
+/.obsidian
+
+# State of devenv: its evaluation cache, the profile of the shell and the links of devenv build.
+/.devenv

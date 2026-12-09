@@ -1,19 +1,13 @@
 # https://embarkstudios.github.io/cargo-deny/checks/cfg.html
 # Based on https://github.com/rerun-io/rerun_template.
 #
-# `nix flake check` runs the bans, licenses and sources checks;
-# cargo-audit checks advisories against the database that flake.lock pins.
-# `cargo deny check` in the development shell runs every check.
+# `check dependencies` runs the bans, licenses and sources checks of cargo-deny.
+# The advisories belong to cargo-audit, as .cargo/audit.toml sets.
 
 [graph]
-# The platforms that the game ships to. Keep in step with the toolchains in nix/composition.nix.
+# The platforms that the binaries ship to. Keep in step with `targets` in rust-toolchain.toml.
 targets = [{ triple = "x86_64-unknown-linux-gnu" }, { triple = "x86_64-pc-windows-gnu" }]
 all-features = true
-
-[advisories]
-version = 2
-# Each entry names the advisory, the crate that brings it in, and why it stays.
-ignore = []
 
 [bans]
 multiple-versions = "deny" # `cargo tree --duplicates` lists them.
@@ -29,7 +23,7 @@ skip-tree = []
 
 [licenses]
 version = 2
-private = { ignore = true } # The game is not published; its own crates carry no license.
+private = { ignore = true } # The project is not published; its own crates carry no license.
 confidence-threshold = 0.93
 # Keep in step with `accepted` in about.toml.
 allow = [

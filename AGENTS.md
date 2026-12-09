@@ -1,7 +1,9 @@
 # Instructions for coding agents
 
 Khôra is a game written in Rust.
-Nix declares its build, its development shell and its checks.
+Nix, through devenv, declares its development shell and its hosts.
+A Rust toolchain, in `toolchain/`, builds and checks it
+with the tools of that shell.
 This file holds what an agent cannot learn from the repository,
 whose documentation starts in
 [`documentation/README.md`](documentation/README.md).
@@ -11,16 +13,14 @@ and do not rely on an earlier conversation.
 
 ## Verify a change
 
-- A change is done when `nix flake check` passes
-  and `nix fmt` changes nothing.
-- Run `git add` on a new file first:
-  a flake sees only the files that Git tracks.
+- A change is done when `check` passes:
+  it runs every check, the formatters included.
 - For a new check, show that it fails when it must.
 - Verify a change the way it is used.
   A terminal gets the development shell through direnv:
   test a change to that shell through direnv,
   from a subdirectory and after a branch switch.
-  `nix develop` alone is not enough.
+  `devenv shell` alone is not enough.
 - In a report, tell what you measured,
   what you read in the repository and what you did not verify.
 
@@ -81,15 +81,15 @@ and do not rely on an earlier conversation.
 
 ## In a sandbox
 
-- A sandbox may refuse the archives of the flake inputs.
-  Do not edit `flake.lock`.
+- A sandbox may refuse the archives of the inputs of devenv.
+  Do not edit `devenv.lock`.
   Fetch each input with Git at its locked revision,
   extract it with `git archive`,
   add the tree with `nix store add --name source`,
-  and compare its hash with `narHash` in `flake.lock`.
+  and compare its hash with `narHash` in `devenv.lock`.
 - Where direnv is missing,
-  take direnv and nix-direnv from the Nixpkgs of the flake,
-  give them a home directory of their own,
+  take direnv from the Nixpkgs of `devenv.lock`,
+  give it a home directory of its own,
   and run `direnv exec . <command>`.
 - A sandbox may refuse an action on the remote,
   such as the deletion of a branch.
@@ -115,7 +115,7 @@ and do not rely on an earlier conversation.
   put what it needs in its task,
   and ask for a short summary back.
 - A reviewer gets read-only tools, explicit criteria,
-  the full `nix flake check` and a negative test.
+  the full `check` and a negative test.
 - Give a simple job to a smaller model.
 
 ## This file
