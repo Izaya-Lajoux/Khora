@@ -18,7 +18,5 @@ jobs:
         with:
           persist-credentials: false # No step pushes: the token leaves with the checkout.
       - uses: ./.github/actions/development-shell
-        with:
-          cargo-cache: true
       - run: devenv shell -- check
       - run: devenv shell -- build

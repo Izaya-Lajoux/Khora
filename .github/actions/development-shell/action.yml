@@ -1,13 +1,12 @@
-# What each workflow starts from: Nix, its cache, and devenv, as a workstation has them;
-# and, for a workflow that compiles, what Cargo downloads and compiles.
+# What each workflow starts from: Nix and devenv, as a workstation has them.
 # https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action
+# No cache of the GitHub Actions: cache.nixos.org holds almost every store path, and `check`
+# took about two minutes with or without a cache of Nix or of Cargo, while the cache of Nix
+# took up to 45 minutes to save. A cache of Cargo is worth it once the compilation takes
+# minutes, saved from main only, where every pull request can restore it:
+# https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
 name: Development shell
-description: Installs Nix and devenv, with the GitHub Actions cache for what Nix and Cargo build.
-
-inputs:
-  cargo-cache:
-    description: Whether to restore and save what Cargo downloads and compiles.
-    default: "false"
+description: Installs Nix and devenv.
 
 runs:
   using: composite
@@ -15,28 +14,8 @@ runs:
     - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       with:
         github_access_token: ${{ github.token }}
-    # Keeps in the GitHub Actions cache what Nix builds or fetches outside cache.nixos.org,
-    # such as the nightly toolchain and the systems of the hosts:
-    # https://github.com/DeterminateSystems/magic-nix-cache-action
-    - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
-      with:
-        use-flakehub: false # The GitHub Actions cache alone: no account elsewhere.
-        diagnostic-endpoint: "" # No performance data sent to Determinate Systems.
     # devenv from the Nixpkgs revision of devenv.lock, as the hosts install it.
     - shell: bash
       run: |
         revision="$(nix eval --impure --raw --expr '(builtins.fromJSON (builtins.readFile ./devenv.lock)).nodes.nixpkgs.locked.rev')"
         nix profile add "github:NixOS/nixpkgs/$revision#devenv"
-    # A run compiles only what changed: https://github.com/actions/cache/blob/main/examples.md#rust---cargo
-    # The key holds every input of the compilation: the crates, the Rust toolchain, and the
-    # linker for Windows, which devenv.lock pins.
-    - if: inputs.cargo-cache == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: |
-          ~/.cargo/registry/index/
-          ~/.cargo/registry/cache/
-          ~/.cargo/git/db/
-          target/
-        key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'devenv.lock') }}
-        restore-keys: cargo-${{ runner.os }}-
