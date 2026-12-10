@@ -115,11 +115,11 @@ of the steps that failed, once `gh auth login` has signed in.
 Dependabot proposes the updates of the crates and the actions,
 as [`dependabot.yml`](../.github/dependabot.yml) sets.
 See [ADR 0005](decisions/0005-declare-the-rust-toolchain-apart-from-the-operating-system.md),
-[ADR 0007](decisions/0007-build-the-rust-code-with-crane.md),
 [ADR 0008](decisions/0008-build-with-a-dated-nightly-rust-toolchain.md),
 [ADR 0009](decisions/0009-cross-compile-the-game-for-windows-from-linux.md),
-[ADR 0011](decisions/0011-declare-the-development-shell-with-the-modules-of-devenv.md)
-and [ADR 0012](decisions/0012-load-the-development-shell-of-devenv-with-direnv.md).
+[ADR 0011](decisions/0011-declare-the-development-shell-with-the-modules-of-devenv.md),
+[ADR 0012](decisions/0012-load-the-development-shell-of-devenv-with-direnv.md)
+and [ADR 0013](decisions/0013-build-and-check-with-a-toolchain-written-in-rust.md).
 
 ## Documentation map
 
