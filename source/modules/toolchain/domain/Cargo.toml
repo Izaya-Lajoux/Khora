@@ -1,0 +1,9 @@
+[package]
+name = "toolchain-domain"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
