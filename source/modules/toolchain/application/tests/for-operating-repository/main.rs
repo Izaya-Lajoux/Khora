@@ -1,11 +1,15 @@
 //! The toolchain, through its driving port, with test doubles for what it requires.
 
+mod architecture;
+
 use toolchain_application::Toolchain;
 use toolchain_domain::{CargoTarget, Repository};
 use toolchain_driven_adapter_for_executing_jobs_test_double::RecordingExecutor;
 use toolchain_driven_adapter_for_inspecting_changes_test_double::FixedChanges;
+use toolchain_driven_adapter_for_reading_workspaces_test_double::FixedWorkspace;
 use toolchain_driven_adapter_for_reporting_progress_test_double::RecordingReporter;
 use toolchain_driven_port_for_executing_jobs::{Job, Profile as JobProfile, Verb as JobVerb};
+use toolchain_driven_port_for_reading_workspaces::Workspace;
 use toolchain_driving_port_for_operating_repository::{
     ForOperatingRepository, Profile, Report, Request, UsageError, Verb,
 };
@@ -13,8 +17,9 @@ use toolchain_driving_port_for_operating_repository::{
 const LINUX: &str = "x86_64-unknown-linux-gnu";
 const WINDOWS: &str = "x86_64-pc-windows-gnu";
 
-fn repository(benchmarks: Vec<CargoTarget>) -> Repository {
+pub fn repository(benchmarks: Vec<CargoTarget>) -> Repository {
     Repository {
+        root: "/khora".to_owned(),
         targets: vec![LINUX.to_owned(), WINDOWS.to_owned()],
         host_target: LINUX.to_owned(),
         packages: vec!["engine".to_owned(), "game".to_owned()],
@@ -34,12 +39,13 @@ fn operate(request: &Request, executor: &RecordingExecutor) -> Result<Report, Us
         executor,
         FixedChanges { uncommitted: false },
         &reporter,
+        FixedWorkspace(Ok(Workspace::default())),
         repository(Vec::new()),
     );
     toolchain.operate(request)
 }
 
-fn request(verb: Verb, subjects: &[&str]) -> Request {
+pub fn request(verb: Verb, subjects: &[&str]) -> Request {
     Request {
         subjects: subjects.iter().map(|&subject| subject.to_owned()).collect(),
         ..Request::new(verb)
@@ -247,6 +253,7 @@ fn fix_refuses_uncommitted_changes_unless_allowed() {
         &executor,
         FixedChanges { uncommitted: true },
         &reporter,
+        FixedWorkspace(Ok(Workspace::default())),
         repository(Vec::new()),
     );
     let refused = dirty.operate(&request(Verb::Fix, &["format"])).unwrap_err();
@@ -322,6 +329,7 @@ fn bench_measures_every_benchmark_of_the_packages_chosen() {
         &executor,
         FixedChanges { uncommitted: false },
         &reporter,
+        FixedWorkspace(Ok(Workspace::default())),
         repository(benchmarks),
     );
     let request = Request {
@@ -367,6 +375,7 @@ fn each_job_is_reported_as_it_runs_and_check_reports_its_results() {
         &executor,
         FixedChanges { uncommitted: false },
         &reporter,
+        FixedWorkspace(Ok(Workspace::default())),
         repository(Vec::new()),
     );
     toolchain

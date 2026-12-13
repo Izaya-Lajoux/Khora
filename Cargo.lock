@@ -59,6 +59,7 @@ dependencies = [
  "toolchain-domain",
  "toolchain-driven-adapter-for-executing-jobs-development-shell",
  "toolchain-driven-adapter-for-inspecting-changes-git",
+ "toolchain-driven-adapter-for-reading-workspaces-cargo",
  "toolchain-driven-adapter-for-reporting-progress-terminal",
  "toolchain-driving-adapter-for-operating-repository-command-line",
 ]
@@ -159,9 +160,11 @@ dependencies = [
  "toolchain-domain",
  "toolchain-driven-adapter-for-executing-jobs-test-double",
  "toolchain-driven-adapter-for-inspecting-changes-test-double",
+ "toolchain-driven-adapter-for-reading-workspaces-test-double",
  "toolchain-driven-adapter-for-reporting-progress-test-double",
  "toolchain-driven-port-for-executing-jobs",
  "toolchain-driven-port-for-inspecting-changes",
+ "toolchain-driven-port-for-reading-workspaces",
  "toolchain-driven-port-for-reporting-progress",
  "toolchain-driving-port-for-operating-repository",
 ]
@@ -200,6 +203,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "toolchain-driven-adapter-for-reading-workspaces-cargo"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "toolchain-driven-port-for-reading-workspaces",
+]
+
+[[package]]
+name = "toolchain-driven-adapter-for-reading-workspaces-test-double"
+version = "0.1.0"
+dependencies = [
+ "toolchain-driven-port-for-reading-workspaces",
+]
+
+[[package]]
 name = "toolchain-driven-adapter-for-reporting-progress-terminal"
 version = "0.1.0"
 dependencies = [
@@ -219,6 +237,10 @@ version = "0.1.0"
 
 [[package]]
 name = "toolchain-driven-port-for-inspecting-changes"
+version = "0.1.0"
+
+[[package]]
+name = "toolchain-driven-port-for-reading-workspaces"
 version = "0.1.0"
 
 [[package]]

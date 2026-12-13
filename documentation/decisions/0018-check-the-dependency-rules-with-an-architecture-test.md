@@ -36,7 +36,8 @@ Chosen option: "A check `lints.architecture` in `check`,
 written in Rust in the toolchain",
 because it is the only option that decides every rule
 of the template, and the toolchain already runs `check`.
-The application of `toolchain` evaluates the rules;
+The domain of `toolchain` holds the rules,
+which its application evaluates;
 the driven port `for-reading-workspaces`
 and its adapter `cargo` read the graph
 ([ports](../reference/architecture/ports.md)).

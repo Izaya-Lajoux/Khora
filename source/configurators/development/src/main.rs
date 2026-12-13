@@ -9,6 +9,7 @@ use toolchain_application::Toolchain;
 use toolchain_domain::{CargoTarget, Repository};
 use toolchain_driven_adapter_for_executing_jobs_development_shell::DevelopmentShell;
 use toolchain_driven_adapter_for_inspecting_changes_git::Git;
+use toolchain_driven_adapter_for_reading_workspaces_cargo::Cargo;
 use toolchain_driven_adapter_for_reporting_progress_terminal::Terminal;
 
 fn main() -> ExitCode {
@@ -24,6 +25,7 @@ fn main() -> ExitCode {
         DevelopmentShell::new(toolchain_packages),
         Git,
         Terminal::default(),
+        Cargo,
         repository,
     );
     // The verb comes first, in place of the name of the binary.
@@ -51,6 +53,10 @@ fn repository() -> Result<(Repository, Vec<String>), String> {
         .as_array()
         .ok_or("cargo metadata lists no packages")?;
     let mut repository = Repository {
+        root: metadata["workspace_root"]
+            .as_str()
+            .ok_or("cargo metadata gives no workspace root")?
+            .to_owned(),
         targets: words(variable("TOOLCHAIN_TARGETS")?),
         host_target: variable("TOOLCHAIN_HOST_TARGET")?,
         packages: Vec::new(),

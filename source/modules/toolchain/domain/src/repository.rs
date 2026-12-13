@@ -10,6 +10,8 @@ pub struct CargoTarget {
 /// What the repository declares, as the toolchain needs it to accept names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Repository {
+    /// The root directory of the workspace.
+    pub root: String,
     /// Target tuples that the binaries ship to.
     pub targets: Vec<String>,
     /// The target tuple of the machine that runs the toolchain.

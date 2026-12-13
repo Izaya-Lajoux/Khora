@@ -113,6 +113,8 @@ pub const CHECKS: &[Subject] = &[
     subject("format.nix").fixable(),
     subject("format.rust").fixable(),
     subject("format.toml").fixable(),
+    // The application evaluates it, through the port for-reading-workspaces: ADR 0018.
+    subject("lints.architecture"),
     subject("lints.rust").fixable().per_target().compiled(),
     subject("lints.documentation").per_target().per_package(),
     subject("lints.nix").fixable(),

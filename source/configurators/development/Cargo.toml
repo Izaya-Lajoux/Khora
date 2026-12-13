@@ -15,6 +15,7 @@ toolchain-application.workspace = true
 toolchain-domain.workspace = true
 toolchain-driven-adapter-for-executing-jobs-development-shell.workspace = true
 toolchain-driven-adapter-for-inspecting-changes-git.workspace = true
+toolchain-driven-adapter-for-reading-workspaces-cargo.workspace = true
 toolchain-driven-adapter-for-reporting-progress-terminal.workspace = true
 toolchain-driving-adapter-for-operating-repository-command-line.workspace = true
 
