@@ -81,7 +81,7 @@ chronicle and saves always run on the processor.
 ### Confirmation
 
 With the graphics card absent or lost,
-the `unattended` configuration advances the same universe
+the `batch` configuration advances the same universe
 to the same revisions within the tolerances.
 
 ## Pros and Cons of the Options

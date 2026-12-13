@@ -113,7 +113,7 @@ khora/
     shared-kernel/
     configurators/
       interactive/
-      unattended/
+      batch/
       development/
 ```
 
@@ -130,7 +130,7 @@ and its family directory appears with the first one.
 | `<driven-purpose>` | `evaluating-accelerations`, `advancing-universes`, `reading-universes`, `storing-saves`, `observing-universes`, `issuing-orders`, `managing-sessions`, `executing-jobs`, `inspecting-changes`, `reporting-progress`, `reading-workspaces` |
 | `<technology>` | `vulkan`, `standard-streams`, `monotonic-clock`, `file-system`, `command-line`, `development-shell`, `git`, `terminal`, `cargo` |
 | `<other-module>` | `simulation`, in the two connectors of `role`; `role`, in the three connectors of `presentation` |
-| `<configuration>` | `interactive`, `unattended`, `development` |
+| `<configuration>` | `interactive`, `batch`, `development` |
 
 ## Package table
 
@@ -208,11 +208,11 @@ The shared kernel and the three configurators make the other four.
 | `toolchain-driven-adapter-for-reporting-progress-test-double` | its port | empty |
 | `configurator-development` | the 12 packages that it connects | `serde_json` |
 | `configurator-interactive` | the 30 packages that it connects | `ash` |
-| `configurator-unattended` | the 29 packages that it connects | empty |
+| `configurator-batch` | the 29 packages that it connects | empty |
 
 ## Configurations
 
-| Port | `interactive` | `unattended` | `development` | Tests |
+| Port | `interactive` | `batch` | `development` | Tests |
 | --- | --- | --- | --- | --- |
 | `simulation`, `for-evolving-universes` | Connector of `role` | Connector of `role` | — | Harness |
 | `simulation`, `for-inspecting-universes` | Connector of `role` | Connector of `role` | — | Harness |
@@ -243,7 +243,7 @@ which then holds the loop of the program.
 That adapter opens its window through `winit`,
 a cross-platform library that creates windows
 and manages their event loop ([winit][winit]).
-The configurator `unattended` runs a session with no person present:
+The configurator `batch` runs a session with no person present:
 a script writes to the standard input of `standard-streams`
 and reads the observations on its standard output.
 The configurator `development` is the program

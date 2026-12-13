@@ -32,7 +32,7 @@ with each family name in the singular.
 | `<module>` | `presentation` | The module that turns the situation of a player into something to perceive and to act on |
 | `<module>` | `toolchain` | The module that runs the checks, fixes and builds of the repository |
 | `<configuration>` | `interactive` | The assembly in which a person plays |
-| `<configuration>` | `unattended` | The assembly that runs with no person present: tests, measurements and qualification runs |
+| `<configuration>` | `batch` | The assembly that runs with no person present: tests, measurements and qualification runs |
 | `<configuration>` | `development` | The assembly of `toolchain` that the development shell runs |
 | Table of `package.metadata` | `architecture` | The data of a package that the architecture test reads |
 | Key in that table | `allowed-external-packages` | The closed list of the external packages that the package may depend on |
