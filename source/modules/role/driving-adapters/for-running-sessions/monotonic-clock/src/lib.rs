@@ -10,6 +10,17 @@ use std::time::{Duration, Instant};
 /// common displays, so that a view never waits long for a new date.
 pub const PERIOD: Duration = Duration::from_micros(16_667);
 
+/// Sets its flag when dropped: the front end that holds it stops the clock however it ends, a
+/// panic included, so that a scope that waits for the clock thread does not wait forever.
+#[derive(Debug)]
+pub struct Stop<'flag>(pub &'flag AtomicBool);
+
+impl Drop for Stop<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
 /// Runs the session at each period, until `stopped` is set.
 pub fn run(session: &impl ForRunningSessions, stopped: &AtomicBool) {
     let start = Instant::now();

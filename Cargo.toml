@@ -3,6 +3,7 @@ resolver = "3"
 members = [
   "source/configurators/batch",
   "source/configurators/development",
+  "source/configurators/interactive",
   "source/modules/presentation/application",
   "source/modules/presentation/domain",
   "source/modules/presentation/driven-adapters/for-managing-sessions/role",
@@ -12,6 +13,7 @@ members = [
   "source/modules/presentation/driven-ports/for-managing-sessions",
   "source/modules/presentation/driven-ports/for-observing-universes",
   "source/modules/presentation/driving-adapters/for-playing-sessions/standard-streams",
+  "source/modules/presentation/driving-adapters/for-playing-sessions/vulkan",
   "source/modules/presentation/driving-ports/for-playing-sessions",
   "source/modules/role/application",
   "source/modules/role/domain",
@@ -60,6 +62,7 @@ clap = { version = "4", default-features = false, features = [
   "usage",
 ] }
 serde_json = "1"
+winit = "0.30"
 presentation-application = { path = "source/modules/presentation/application" }
 presentation-domain = { path = "source/modules/presentation/domain" }
 presentation-driven-adapter-for-managing-sessions-role = { path = "source/modules/presentation/driven-adapters/for-managing-sessions/role" }
@@ -69,6 +72,7 @@ presentation-driven-adapter-for-observing-universes-test-double = { path = "sour
 presentation-driven-port-for-managing-sessions = { path = "source/modules/presentation/driven-ports/for-managing-sessions" }
 presentation-driven-port-for-observing-universes = { path = "source/modules/presentation/driven-ports/for-observing-universes" }
 presentation-driving-adapter-for-playing-sessions-standard-streams = { path = "source/modules/presentation/driving-adapters/for-playing-sessions/standard-streams" }
+presentation-driving-adapter-for-playing-sessions-vulkan = { path = "source/modules/presentation/driving-adapters/for-playing-sessions/vulkan" }
 presentation-driving-port-for-playing-sessions = { path = "source/modules/presentation/driving-ports/for-playing-sessions" }
 role-application = { path = "source/modules/role/application" }
 role-domain = { path = "source/modules/role/domain" }

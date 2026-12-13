@@ -181,6 +181,28 @@ No expected change of the product touches `toolchain`.
 | Open questions | — |
 | What would refute it | A check that needs code of the product. |
 
+**The shared kernel and the adapters.**
+
+FORM-3 asks for a record before the first code of each component.
+The components of INCREMENT-1 that are no module
+take one column each.
+
+| Field | Shared kernel | `monotonic-clock` | `standard-streams` | `vulkan` of `presentation` | Connectors | `cargo` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Definition | The types that the three modules of the product carry with one meaning. | Runs the session of `role` on the monotonic clock of the host. | Plays a session from lines of text on the standard streams. | Plays a session in a window, and draws it through Vulkan. | Translates the values of one port into those of a driving port of another module. | Reads the graph of the workspace from `cargo metadata`. |
+| Form | Shared kernel: q4. | Driving adapter: q1. | Driving adapter: q1. | Driving adapter: q1. | Driven adapters: q1, whose driven actor is a module. | Driven adapter: q1. |
+| Subdomain | Core domain, shared by agreement. | No subdomain: infrastructure. | No subdomain: infrastructure. | No subdomain: infrastructure. | No subdomain: infrastructure. | No subdomain: infrastructure. |
+| Template node | `shared-kernel/` | `role/driving-adapters/for-running-sessions/monotonic-clock/` | `presentation/driving-adapters/for-playing-sessions/standard-streams/` | `presentation/driving-adapters/for-playing-sessions/vulkan/` | `<module>/driven-adapters/<driven-purpose>/<other-module>/` | `toolchain/driven-adapters/for-reading-workspaces/cargo/` |
+| Reason to change | The meaning of a date, a duration or a revision. | The clock of a platform. | The syntax of the requests or of the views. | The windowing system, or Vulkan. | A change of either port. | The output format of Cargo. |
+| Writes | Nothing. | Nothing. | The standard output. | The window. | Nothing. | Nothing. |
+| Reads | Nothing. | The monotonic clock. | The standard input. | The events of the window. | The answers of the port called. | The manifests, through Cargo. |
+| Offers | Its types. | Nothing. | Nothing. | Nothing. | Its driven port. | `for-reading-workspaces`. |
+| Requires | Nothing. | `for-running-sessions`. | `for-playing-sessions`. | `for-playing-sessions`. | One driving port of another module. | Cargo. |
+| Invariants | Types only (DEPENDENCY-6). | The only source of elapsed time (CLOCK-1). | One view for each request. | The window holds the loop of the program. | No rule of either module. | The format version 1. |
+| Test of orthogonality | — | Its port has a harness without it. | The batch configuration runs without a window. | Its port has a harness without it. | Each module passes its tests with a test double in place of the connector. | `toolchain` passes its tests with its test double. |
+| Open questions | — | — | — | Which text belongs in the window before Vulkan draws it? | — | — |
+| What would refute its form | A function that decides a domain rule. | A rule about the pace. | A rule about what a role allows. | A rule about what a role allows. | A rule of a module. | A rule of the architecture. |
+
 ## Policies of the simulation
 
 | Policy | Realisations | Decision |
