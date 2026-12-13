@@ -17,7 +17,7 @@ Which Linux layer reaches the boundary on a Windows workstation?
   like the project above it.
 - Windows keeps running: switching systems needs no reboot.
 - The layer can be destroyed and rebuilt from the repository.
-- The game can use the full power of the GPU.
+- Khôra can use the full power of the GPU.
 
 ## Considered Options
 
@@ -39,7 +39,7 @@ while Windows keeps running.
   a new workstation rebuilds it from the repository.
 - Good, because Windows and Linux run side by side and share files.
 - Bad, because Linux in WSL reaches the GPU through a virtual GPU,
-  so the game runs on Windows itself,
+  so Khôra runs on Windows itself,
   and its Windows build needs a decision of its own.
 - Bad, because it depends on NixOS-WSL, a community project
   whose releases follow the releases of NixOS with a delay.
@@ -72,7 +72,7 @@ with the steps of the Windows workstation guide alone.
 
 ## More Information
 
-Revisit if the game must run on Linux with direct access to the GPU:
+Revisit if Khôra must run on Linux with direct access to the GPU:
 a new decision then adds NixOS on bare metal.
 
 Unverified: how far graphics performance in WSL

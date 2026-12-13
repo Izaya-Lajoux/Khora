@@ -3,27 +3,27 @@ status: accepted
 date: 2026-12-06
 ---
 
-# Cross-compile the game for Windows from Linux
+# Cross-compile Khôra for Windows from Linux
 
 ## Context and Problem Statement
 
-The game runs on Windows itself
+Khôra runs on Windows itself
 ([ADR 0002](0002-host-the-linux-layer-on-windows-with-nixos-in-wsl.md)),
 while Nix builds everything else in the repository on Linux
 ([ADR 0001](0001-make-nix-with-flakes-the-boundary.md)).
 Rust offers two families of Windows targets:
 the MSVC targets link with the toolchain and libraries of Microsoft,
 the GNU targets link with those of MinGW-w64.
-Which family does the game ship for Windows, and where is it built?
+Which family does Khôra ship for Windows, and where is it built?
 
 ## Decision Drivers
 
-- The game for Windows comes from the same locked inputs
+- Khôra for Windows comes from the same locked inputs
   as everything else.
-- One command builds and verifies the game for every platform,
+- One command builds and verifies Khôra for every platform,
   on a workstation and in continuous integration.
 - No machine needs a manual installation or a license to accept.
-- The game for Windows can be tested without a Windows machine.
+- Khôra for Windows can be tested without a Windows machine.
 
 ## Considered Options
 
@@ -36,15 +36,15 @@ Which family does the game ship for Windows, and where is it built?
 
 Chosen option: "A GNU target, cross-compiled from Linux by Nix",
 because Nixpkgs provides the whole MinGW-w64 toolchain,
-so the flake builds the game for Windows
+so the flake builds Khôra for Windows
 from the same lock file and with the same command
-as the game for Linux.
+as Khôra for Linux.
 
 ### Consequences
 
 - Good, because any machine that reaches the boundary
-  builds the game for Windows, continuous integration included.
-- Good, because Wine runs the tests of the game for Windows
+  builds Khôra for Windows, continuous integration included.
+- Good, because Wine runs the tests of Khôra for Windows
   on Linux, among the other checks.
 - Bad, because libraries built with the toolchain of Microsoft
   are meant for the MSVC targets:
@@ -54,7 +54,7 @@ as the game for Linux.
 
 ### Confirmation
 
-`nix flake check` builds the game for Windows
+`nix flake check` builds Khôra for Windows
 and runs its tests under Wine.
 
 ## Pros and Cons of the Options
@@ -74,14 +74,14 @@ and runs its tests under Wine.
 - Bad, because it needs a Windows machine
   with that toolchain installed by hand,
   outside the boundary and outside the lock file.
-- Bad, because it adds a second way to build the game,
+- Bad, because it adds a second way to build Khôra,
   beside the one that builds it for Linux.
 
 ## More Information
 
-Revisit if a dependency that the game needs
+Revisit if a dependency that Khôra needs
 fits only the MSVC targets,
-or if the game fails on Windows in a way that Wine hides.
+or if Khôra fails on Windows in a way that Wine hides.
 
 Unverified: how graphics libraries behave with a GNU target.
 

@@ -7,7 +7,7 @@ date: 2026-12-06
 
 ## Context and Problem Statement
 
-The machines that develop the game are part of its build system:
+The machines that develop Khôra are part of its build system:
 their Nix settings and tools decide what they can build.
 On NixOS, their configuration is code too.
 Where does the configuration of each host live?
@@ -16,7 +16,7 @@ Where does the configuration of each host live?
 
 - The hosts and the project use the same package set.
 - A change to a host is versioned and reviewed
-  like a change to the game.
+  like a change to Khôra.
 - A host can be rebuilt from a clone of the repository.
 - One repository to maintain.
 
@@ -38,7 +38,7 @@ and one commit can change both.
 - Good, because each host is versioned, locked
   and rebuildable from a clone.
 - Good, because a host can report the commit that it was built from.
-- Bad, because the game repository also carries
+- Bad, because the repository of Khôra also carries
   the configuration of machines.
 - Bad, because the hosts and the project upgrade together:
   the project cannot move to a new package set
@@ -62,7 +62,7 @@ as the revision of its configuration.
 ### A separate configuration repository
 
 - Good, because it keeps the configuration of machines
-  out of the game repository,
+  out of the repository of Khôra,
   and lets the hosts and the project upgrade apart.
 - Bad, because two lock files can pin two package sets,
   and a change across both needs two commits.
