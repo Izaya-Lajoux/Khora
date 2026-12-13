@@ -125,10 +125,33 @@ and [ADR 0013](decisions/0013-build-and-check-with-a-toolchain-written-in-rust.m
 
 This documentation follows [Diátaxis](https://diataxis.fr/)
 and keeps project records beside it.
-See [ADR 0000](decisions/0000-separate-living-documentation-from-project-records.md).
+See [ADR 0000](decisions/0000-separate-living-documentation-from-project-records.md)
+and [ADR 0036](decisions/0036-keep-the-roadmap-the-backlog-and-the-logbook-as-three-project-records.md).
 
-| Kind | Directory | Format |
+| Kind | Location | Format |
 | --- | --- | --- |
+| Explanation (Diátaxis) | [explanation](explanation) | Diátaxis explanation |
 | How-to guides (Diátaxis) | [how-to-guides](how-to-guides) | Diátaxis how-to guide |
 | Reference (Diátaxis) | [reference](reference) | Diátaxis reference |
 | Decisions (project record) | [decisions](decisions) | MADR |
+| Roadmap (project record) | [roadmap.md](roadmap.md) | ADR 0036 |
+| Backlog (project record) | [backlog.md](backlog.md) | ADR 0036 |
+| Logbook (project record) | [logbook](logbook) | ADR 0036 |
+
+Each page answers one question:
+
+| Question | Page |
+| --- | --- |
+| Why does Khôra exist, and what does it not do? | [Vision](explanation/vision.md) |
+| What must Khôra do, seen from outside? | [Specification](reference/specification/README.md) |
+| How is Khôra split, and how do its parts talk? | [Architecture](reference/architecture/README.md) |
+| Why this lasting choice, and what does it cost? | [Decisions](decisions) |
+| What does each term mean? | [Glossary](reference/glossary.md) |
+| Which works support the facts? | [Bibliography](reference/bibliography.md) |
+| How does a check show that a rule holds? | [Test strategy](reference/test-strategy/README.md) |
+| How is a page written? | [Writing style](reference/writing-style.md) |
+| Which projects do the configuration files start from? | [Credits](CREDITS.md) |
+| How does a Windows machine become a host? | [Set up a Windows workstation](how-to-guides/set-up-a-windows-workstation.md) |
+| In which order does Khôra grow? | [Roadmap](roadmap.md) |
+| What comes next? | [Backlog](backlog.md) |
+| What did the work try and measure? | [Logbook](logbook/README.md) |
