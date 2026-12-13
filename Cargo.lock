@@ -47,11 +47,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
-name = "configurator-headless"
-version = "0.1.0"
-
-[[package]]
-name = "configurator-toolchain"
+name = "configurator-development"
 version = "0.1.0"
 dependencies = [
  "serde_json",
@@ -62,6 +58,10 @@ dependencies = [
  "toolchain-driven-adapter-for-reporting-progress-terminal",
  "toolchain-driving-adapter-for-operating-repository-command-line",
 ]
+
+[[package]]
+name = "configurator-headless"
+version = "0.1.0"
 
 [[package]]
 name = "heck"

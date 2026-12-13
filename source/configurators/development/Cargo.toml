@@ -1,5 +1,5 @@
 [package]
-name = "configurator-toolchain"
+name = "configurator-development"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
