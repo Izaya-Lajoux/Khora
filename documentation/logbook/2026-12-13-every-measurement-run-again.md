@@ -57,5 +57,9 @@ give the same values when their programs run again?
 
 ## Evidence
 
-The new raw outputs stay outside the repository
-until BACKLOG-8 carries them in.
+The raw outputs of this run, from the first programs,
+stay outside the repository.
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+runs their successors in Rust,
+whose programs and raw outputs are in [`evidence/`](evidence).

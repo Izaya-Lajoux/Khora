@@ -51,5 +51,14 @@ and which contract between `role` and `presentation` keeps them so?
 
 ## Evidence
 
-The program of the forecast and its output
-stay outside the repository until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-the-coupling-predicted-between-the-modules/`](evidence/2026-12-13-the-coupling-predicted-between-the-modules).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`predicted-coupling.rs`](evidence/2026-12-13-the-coupling-predicted-between-the-modules/src/bin/predicted-coupling.rs) | [`predicted-coupling.txt`](evidence/2026-12-13-the-coupling-predicted-between-the-modules/predicted-coupling.txt) |

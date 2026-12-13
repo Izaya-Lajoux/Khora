@@ -52,5 +52,14 @@ in the 33.3 ms of a frame.
 
 ## Evidence
 
-The program and its raw output stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-generating-a-star-against-reading-it/`](evidence/2026-12-13-generating-a-star-against-reading-it).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`generate-or-read.rs`](evidence/2026-12-13-generating-a-star-against-reading-it/src/bin/generate-or-read.rs) | [`generate-or-read.txt`](evidence/2026-12-13-generating-a-star-against-reading-it/generate-or-read.txt) |

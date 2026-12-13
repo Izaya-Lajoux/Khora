@@ -61,5 +61,16 @@ and what does the layout of a save change?
 
 ## Evidence
 
-The programs and their raw output stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-the-size-of-the-state-and-of-a-save/`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`state-memory.rs`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save/src/bin/state-memory.rs) | [`state-memory.txt`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save/state-memory.txt) |
+| [`storage.rs`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save/src/bin/storage.rs) | [`storage.txt`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save/storage.txt) |
+| [`compact-save.rs`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save/src/bin/compact-save.rs) | [`compact-save.txt`](evidence/2026-12-13-the-size-of-the-state-and-of-a-save/compact-save.txt) |

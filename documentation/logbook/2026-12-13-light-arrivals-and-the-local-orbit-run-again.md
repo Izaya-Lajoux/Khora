@@ -55,5 +55,18 @@ give the same values when they run again?
 
 ## Evidence
 
-The two programs and their raw output stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`light-arrivals.rs`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/src/bin/light-arrivals.rs) | [`light-arrivals.csv`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/light-arrivals.csv) |
+| [`light-scene.rs`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/src/bin/light-scene.rs) | [`light-scene.txt`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/light-scene.txt) |
+| [`local-orbit.rs`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/src/bin/local-orbit.rs) | [`local-orbit.csv`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/local-orbit.csv) |
+| [`compare-runs.rs`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/src/bin/compare-runs.rs) | [`compare-runs.txt`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/compare-runs.txt) |
+| First run, before this entry | [`light-arrivals-first-run.csv`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/light-arrivals-first-run.csv), [`local-orbit-first-run.csv`](evidence/2026-12-13-light-arrivals-and-the-local-orbit-run-again/local-orbit-first-run.csv) |

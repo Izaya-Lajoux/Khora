@@ -70,5 +70,15 @@ as the first form of the numerics proposed?
 
 ## Evidence
 
-The program and its raw output stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-velocities-in-single-precision-lose-the-phase/`](evidence/2026-12-13-velocities-in-single-precision-lose-the-phase).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`precision.rs`](evidence/2026-12-13-velocities-in-single-precision-lose-the-phase/src/bin/precision.rs) | [`precision.txt`](evidence/2026-12-13-velocities-in-single-precision-lose-the-phase/precision.txt) |
+| [`offset-step-and-stagnation-spread.rs`](evidence/2026-12-13-velocities-in-single-precision-lose-the-phase/src/bin/offset-step-and-stagnation-spread.rs) | [`offset-step-and-stagnation-spread.txt`](evidence/2026-12-13-velocities-in-single-precision-lose-the-phase/offset-step-and-stagnation-spread.txt) |
