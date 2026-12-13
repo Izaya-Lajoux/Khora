@@ -10,12 +10,12 @@ date: 2026-12-10
 [ADR 0007](0007-build-the-rust-code-with-crane.md)
 made crane turn the Rust code into Nix derivations,
 and each check became a derivation of its own.
-Nix then held the build of the game, its checks,
+Nix then held the build of Khôra, its checks,
 and the commands that ran them.
 A developer who changes one line waits for a derivation,
 reads the log of Nix rather than the one of the tool,
 and needs the Nix language to change how a check runs.
-Which layer builds the game and runs its checks,
+Which layer builds Khôra and runs its checks,
 on a workstation and in continuous integration?
 
 ## Decision Drivers
@@ -27,7 +27,7 @@ on a workstation and in continuous integration?
   on a workstation and in continuous integration.
 - One run of the checks goes to the end
   and reports each failure as a command that runs it alone.
-- The code that runs the checks is tested like the code of the game.
+- The code that runs the checks is tested like the code of Khôra.
 - Upkeep within the reach of a single developer,
   in the language of the project.
 
@@ -67,7 +67,7 @@ of the [glossary](../reference/glossary.md).
 - Bad, because Nix no longer caches the result of a check:
   each run of a check runs its tool again.
 - Bad, because the program is code of the repository to maintain,
-  beside the game.
+  beside Khôra.
 
 ### Confirmation
 
@@ -101,9 +101,9 @@ and the tests of `toolchain/` cover its rules.
 
 This decision supersedes
 [ADR 0007](0007-build-the-rust-code-with-crane.md).
-[ADR 0009](0009-cross-compile-the-game-for-windows-from-linux.md)
+[ADR 0009](0009-cross-compile-khora-for-windows-from-linux.md)
 keeps its target:
-Cargo cross-compiles the game for Windows
+Cargo cross-compiles Khôra for Windows
 with the linker of MinGW-w64 that the development shell provides,
 and runs its tests under Wine.
 The hosts stay a Nix output
