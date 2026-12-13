@@ -1,9 +1,7 @@
 //! The toolchain: turns an operation into jobs, one for each combination of its axes,
 //! runs all of them, and reports each one.
 
-mod catalog;
-
-use catalog::{ARTIFACTS, CHECKS, Subject};
+use toolchain_domain::{ARTIFACTS, CHECKS, CargoTarget, Repository, Subject, names_of};
 use toolchain_driven_port_for_executing_jobs::{self as executing, ForExecutingJobs, Job};
 use toolchain_driven_port_for_inspecting_changes::ForInspectingChanges;
 use toolchain_driven_port_for_reporting_progress::{
@@ -12,29 +10,6 @@ use toolchain_driven_port_for_reporting_progress::{
 use toolchain_driving_port_for_operating_repository::{
     Baseline, ForOperatingRepository, JobReport, Profile, Report, Request, UsageError, Verb,
 };
-
-/// A Cargo target, binary or benchmark, and the package that declares it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CargoTarget {
-    pub name: String,
-    pub package: String,
-}
-
-/// What the repository declares, as the toolchain needs it to accept names.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Repository {
-    /// Target tuples that the binaries ship to.
-    pub targets: Vec<String>,
-    /// The target tuple of the machine that runs the toolchain.
-    pub host_target: String,
-    /// Packages of the workspace.
-    pub packages: Vec<String>,
-    /// Binaries of the product: what `run` runs.
-    pub binaries: Vec<CargoTarget>,
-    pub benchmarks: Vec<CargoTarget>,
-    /// Hosts that the repository declares.
-    pub hosts: Vec<String>,
-}
 
 /// Applies verbs to the repository, through an executor of jobs, and reports each job.
 pub struct Toolchain<Executor, Changes, Reporter> {
@@ -370,20 +345,6 @@ fn select_fixes(names: &[String]) -> Result<Vec<Subject>, UsageError> {
         )));
     }
     Ok(fixes)
-}
-
-/// The names that choose subjects of the catalog: each group, then its members.
-fn names_of(catalog: &[Subject]) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for subject in catalog {
-        if let Some((group, _)) = subject.name.split_once('.')
-            && !names.iter().any(|name| name == group)
-        {
-            names.push(group.to_owned());
-        }
-        names.push(subject.name.to_owned());
-    }
-    names
 }
 
 /// Refuses an option that the verb does not take.

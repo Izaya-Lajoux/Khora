@@ -1,6 +1,7 @@
 //! The toolchain, through its driving port, with test doubles for what it requires.
 
-use toolchain_application::{CargoTarget, Repository, Toolchain};
+use toolchain_application::Toolchain;
+use toolchain_domain::{CargoTarget, Repository};
 use toolchain_driven_adapter_for_executing_jobs_test_double::RecordingExecutor;
 use toolchain_driven_adapter_for_inspecting_changes_test_double::FixedChanges;
 use toolchain_driven_adapter_for_reporting_progress_test_double::RecordingReporter;
