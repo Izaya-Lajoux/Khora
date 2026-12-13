@@ -3,15 +3,12 @@
 //! The scripts of the development shell run it: nix/development.nix.
 
 use serde_json::Value;
-use std::path::Path;
+use std::collections::HashSet;
 use std::process::{Command, ExitCode};
 use toolchain_application::{CargoTarget, Repository, Toolchain};
 use toolchain_driven_adapter_for_executing_jobs_development_shell::DevelopmentShell;
 use toolchain_driven_adapter_for_inspecting_changes_git::Git;
 use toolchain_driven_adapter_for_reporting_progress_terminal::Terminal;
-
-/// Where the packages of the project live; the others, under toolchain/, are tools of the repository.
-const PROJECT: &str = "source";
 
 fn main() -> ExitCode {
     let (repository, toolchain_packages) = match repository() {
@@ -60,13 +57,11 @@ fn repository() -> Result<(Repository, Vec<String>), String> {
         benchmarks: Vec::new(),
         hosts: words(variable("TOOLCHAIN_HOSTS")?),
     };
-    let project = Path::new(metadata["workspace_root"].as_str().unwrap_or_default()).join(PROJECT);
+    let of_toolchain = toolchain_packages(packages);
     let mut toolchain_packages = Vec::new();
     for package in packages {
         let name = package["name"].as_str().unwrap_or_default().to_owned();
-        let of_project = package["manifest_path"]
-            .as_str()
-            .is_some_and(|manifest| Path::new(manifest).starts_with(&project));
+        let of_project = !of_toolchain.contains(&name);
         if !of_project {
             toolchain_packages.push(name.clone());
         }
@@ -89,6 +84,60 @@ fn repository() -> Result<(Repository, Vec<String>), String> {
         repository.packages.push(name);
     }
     Ok((repository, toolchain_packages))
+}
+
+/// The packages that only the toolchain needs: those that this configurator reaches through the
+/// dependencies of the workspace, of every kind, and that no other binary of the workspace reaches.
+/// No configurator of the product depends on them, so its deliverables leave them out: ADR 0017.
+fn toolchain_packages(packages: &[Value]) -> HashSet<String> {
+    let name = |package: &Value| package["name"].as_str().unwrap_or_default().to_owned();
+    let binaries = packages.iter().filter(|package| {
+        package["targets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|target| {
+                target["kind"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|kind| kind == "bin")
+            })
+    });
+    let (toolchain, product): (Vec<_>, Vec<_>) = binaries
+        .map(name)
+        .partition(|binary| binary == env!("CARGO_PKG_NAME"));
+    let reached_by_product = reached(packages, product);
+    reached(packages, toolchain)
+        .into_iter()
+        .filter(|package| !reached_by_product.contains(package))
+        .collect()
+}
+
+/// The packages of the workspace that the roots reach through their dependencies, the roots
+/// included; a dependency of the workspace has a path, one from a registry has none:
+/// <https://doc.rust-lang.org/cargo/commands/cargo-metadata.html#json-format>
+fn reached(packages: &[Value], roots: Vec<String>) -> HashSet<String> {
+    let mut found = HashSet::new();
+    let mut pending = roots;
+    while let Some(name) = pending.pop() {
+        if !found.insert(name.clone()) {
+            continue;
+        }
+        let package = packages
+            .iter()
+            .find(|package| package["name"] == name.as_str());
+        let dependencies = package
+            .and_then(|package| package["dependencies"].as_array())
+            .into_iter()
+            .flatten();
+        pending.extend(
+            dependencies
+                .filter(|dependency| !dependency["path"].is_null())
+                .filter_map(|dependency| dependency["name"].as_str().map(str::to_owned)),
+        );
+    }
+    found
 }
 
 /// The packages of the workspace and their targets: <https://doc.rust-lang.org/cargo/commands/cargo-metadata.html>

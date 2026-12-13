@@ -1,6 +1,6 @@
 # What a developer works in: the Rust toolchain of rust-toolchain.toml, the tools that the commands
 # run, and the commands that documentation/README.md lists. Nothing here builds the project:
-# the toolchain of toolchain/ runs the tools in this shell.
+# the toolchain of source/modules/toolchain/ runs the tools in this shell.
 {
   config,
   lib,

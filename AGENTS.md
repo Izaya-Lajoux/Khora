@@ -2,7 +2,7 @@
 
 Khôra is a game written in Rust.
 Nix, through devenv, declares its development shell and its hosts.
-A Rust toolchain, in `toolchain/`, builds and checks it
+A Rust toolchain, in `source/modules/toolchain/`, builds and checks it
 with the tools of that shell.
 This file holds what an agent cannot learn from the repository,
 whose documentation starts in

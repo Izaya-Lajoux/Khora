@@ -2,19 +2,19 @@
 resolver = "3"
 members = [
   "source/configurators/headless",
-  "toolchain/application",
+  "source/modules/toolchain/application",
+  "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell",
+  "source/modules/toolchain/driven-adapters/for-executing-jobs/test-double",
+  "source/modules/toolchain/driven-adapters/for-inspecting-changes/git",
+  "source/modules/toolchain/driven-adapters/for-inspecting-changes/test-double",
+  "source/modules/toolchain/driven-adapters/for-reporting-progress/terminal",
+  "source/modules/toolchain/driven-adapters/for-reporting-progress/test-double",
+  "source/modules/toolchain/driven-ports/for-executing-jobs",
+  "source/modules/toolchain/driven-ports/for-inspecting-changes",
+  "source/modules/toolchain/driven-ports/for-reporting-progress",
+  "source/modules/toolchain/driving-adapters/for-operating-repository/command-line",
+  "source/modules/toolchain/driving-ports/for-operating-repository",
   "toolchain/configurator",
-  "toolchain/driven-adapters/for-executing-jobs/development-shell",
-  "toolchain/driven-adapters/for-executing-jobs/test-double",
-  "toolchain/driven-adapters/for-inspecting-changes/git",
-  "toolchain/driven-adapters/for-inspecting-changes/test-double",
-  "toolchain/driven-adapters/for-reporting-progress/terminal",
-  "toolchain/driven-adapters/for-reporting-progress/test-double",
-  "toolchain/driven-ports/for-executing-jobs",
-  "toolchain/driven-ports/for-inspecting-changes",
-  "toolchain/driven-ports/for-reporting-progress",
-  "toolchain/driving-adapters/for-operating-repository/command-line",
-  "toolchain/driving-ports/for-operating-repository",
 ]
 
 [workspace.package]
@@ -33,18 +33,18 @@ clap = { version = "4", default-features = false, features = [
   "usage",
 ] }
 serde_json = "1"
-toolchain-application = { path = "toolchain/application" }
-toolchain-driven-adapter-for-executing-jobs-development-shell = { path = "toolchain/driven-adapters/for-executing-jobs/development-shell" }
-toolchain-driven-adapter-for-executing-jobs-test-double = { path = "toolchain/driven-adapters/for-executing-jobs/test-double" }
-toolchain-driven-adapter-for-inspecting-changes-git = { path = "toolchain/driven-adapters/for-inspecting-changes/git" }
-toolchain-driven-adapter-for-inspecting-changes-test-double = { path = "toolchain/driven-adapters/for-inspecting-changes/test-double" }
-toolchain-driven-adapter-for-reporting-progress-terminal = { path = "toolchain/driven-adapters/for-reporting-progress/terminal" }
-toolchain-driven-adapter-for-reporting-progress-test-double = { path = "toolchain/driven-adapters/for-reporting-progress/test-double" }
-toolchain-driven-port-for-executing-jobs = { path = "toolchain/driven-ports/for-executing-jobs" }
-toolchain-driven-port-for-inspecting-changes = { path = "toolchain/driven-ports/for-inspecting-changes" }
-toolchain-driven-port-for-reporting-progress = { path = "toolchain/driven-ports/for-reporting-progress" }
-toolchain-driving-adapter-for-operating-repository-command-line = { path = "toolchain/driving-adapters/for-operating-repository/command-line" }
-toolchain-driving-port-for-operating-repository = { path = "toolchain/driving-ports/for-operating-repository" }
+toolchain-application = { path = "source/modules/toolchain/application" }
+toolchain-driven-adapter-for-executing-jobs-development-shell = { path = "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell" }
+toolchain-driven-adapter-for-executing-jobs-test-double = { path = "source/modules/toolchain/driven-adapters/for-executing-jobs/test-double" }
+toolchain-driven-adapter-for-inspecting-changes-git = { path = "source/modules/toolchain/driven-adapters/for-inspecting-changes/git" }
+toolchain-driven-adapter-for-inspecting-changes-test-double = { path = "source/modules/toolchain/driven-adapters/for-inspecting-changes/test-double" }
+toolchain-driven-adapter-for-reporting-progress-terminal = { path = "source/modules/toolchain/driven-adapters/for-reporting-progress/terminal" }
+toolchain-driven-adapter-for-reporting-progress-test-double = { path = "source/modules/toolchain/driven-adapters/for-reporting-progress/test-double" }
+toolchain-driven-port-for-executing-jobs = { path = "source/modules/toolchain/driven-ports/for-executing-jobs" }
+toolchain-driven-port-for-inspecting-changes = { path = "source/modules/toolchain/driven-ports/for-inspecting-changes" }
+toolchain-driven-port-for-reporting-progress = { path = "source/modules/toolchain/driven-ports/for-reporting-progress" }
+toolchain-driving-adapter-for-operating-repository-command-line = { path = "source/modules/toolchain/driving-adapters/for-operating-repository/command-line" }
+toolchain-driving-port-for-operating-repository = { path = "source/modules/toolchain/driving-ports/for-operating-repository" }
 
 # Based on the Embark standard lints, version 6: https://github.com/EmbarkStudios/rust-ecosystem
 # Left out: the lints that Clippy has since removed or renamed.
