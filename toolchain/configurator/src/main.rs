@@ -5,7 +5,8 @@
 use serde_json::Value;
 use std::collections::HashSet;
 use std::process::{Command, ExitCode};
-use toolchain_application::{CargoTarget, Repository, Toolchain};
+use toolchain_application::Toolchain;
+use toolchain_domain::{CargoTarget, Repository};
 use toolchain_driven_adapter_for_executing_jobs_development_shell::DevelopmentShell;
 use toolchain_driven_adapter_for_inspecting_changes_git::Git;
 use toolchain_driven_adapter_for_reporting_progress_terminal::Terminal;

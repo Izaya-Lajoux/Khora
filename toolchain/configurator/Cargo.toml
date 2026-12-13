@@ -8,6 +8,7 @@ authors.workspace = true
 [dependencies]
 serde_json.workspace = true
 toolchain-application.workspace = true
+toolchain-domain.workspace = true
 toolchain-driven-adapter-for-executing-jobs-development-shell.workspace = true
 toolchain-driven-adapter-for-inspecting-changes-git.workspace = true
 toolchain-driven-adapter-for-reporting-progress-terminal.workspace = true

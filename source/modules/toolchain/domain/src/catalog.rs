@@ -90,6 +90,20 @@ impl Subject {
     }
 }
 
+/// The names that choose subjects of the catalog: each group, then its members.
+pub fn names_of(catalog: &[Subject]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for subject in catalog {
+        if let Some((group, _)) = subject.name.split_once('.')
+            && !names.iter().any(|name| name == group)
+        {
+            names.push(group.to_owned());
+        }
+        names.push(subject.name.to_owned());
+    }
+    names
+}
+
 /// What `check` and `fix` act on.
 pub const CHECKS: &[Subject] = &[
     // Fixes nothing: it fails on a file that breaks a rule of .editorconfig.

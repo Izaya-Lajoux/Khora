@@ -6,6 +6,7 @@ publish.workspace = true
 authors.workspace = true
 
 [dependencies]
+toolchain-domain.workspace = true
 toolchain-driving-port-for-operating-repository.workspace = true
 toolchain-driven-port-for-executing-jobs.workspace = true
 toolchain-driven-port-for-inspecting-changes.workspace = true
