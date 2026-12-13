@@ -1,0 +1,9 @@
+stars: 16777216
+## IEEE 754 arithmetic
+read 12 bytes per star: 1.103 ns per star (10.88 GB/s)
+generate from the key: 135.581 ns per star
+ratio generate / read: 122.9
+## algebraic operations
+read 12 bytes per star: 0.802 ns per star (14.95 GB/s)
+generate from the key: 127.499 ns per star
+ratio generate / read: 158.9

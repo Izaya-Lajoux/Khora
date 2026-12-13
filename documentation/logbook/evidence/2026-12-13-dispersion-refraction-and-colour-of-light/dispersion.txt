@@ -1,0 +1,21 @@
+# Glass
+SCHOTT N-BK7, Sellmeier: n_F = 1.52238, n_d = 1.51680, n_C = 1.51432, V_d = 64.14, n(400) − n(700) = 0.01778
+repository light, n₀ = 1.52, D = 0.12: n_F = 1.56850, n_d = 1.49463, n_C = 1.45435, V_d = 4.33, n(400) − n(700) = 0.21176
+datasheet SCHOTT N-BK7: n_F = 1.52238, n_d = 1.51680, n_C = 1.51432, V_d = 64.17
+dispersion of the repository / dispersion of N-BK7 between 400 and 700 nm: 11.9
+
+# Dry standard air, Ciddor (1996), equation 1
+n(400 nm) − 1 = 2.8276e-4
+n(550 nm) − 1 = 2.7784e-4
+n(700 nm) − 1 = 2.7580e-4
+altitude    5°: refraction 9.88′; spread 400–700 nm 14.8″
+altitude   10°: refraction 5.39′; spread 400–700 nm 8.1″
+altitude   20°: refraction 2.70′; spread 400–700 nm 4.1″
+altitude   45°: refraction 0.99′; spread 400–700 nm 1.5″
+
+# Index of a neutral gas by its density: n − 1 in proportion to the density,
+# order of magnitude with the polarisability of air; a plasma follows another law
+density of dry standard air: 2.547e19 cm⁻³
+dry standard air: n(550 nm) − 1 ≈ 2.8e-4
+dense molecular cloud, 10⁶ cm⁻³: n(550 nm) − 1 ≈ 1.1e-17
+interstellar medium, 1 cm⁻³: n(550 nm) − 1 ≈ 1.1e-23

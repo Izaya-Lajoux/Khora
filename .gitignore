@@ -1,5 +1,7 @@
 # Build output of Cargo.
 /target
+# Build output of the workspace of the measurements of the logbook.
+/documentation/logbook/evidence/target
 
 # Cache of direnv, and the Git hook configuration that the development shell links.
 /.direnv

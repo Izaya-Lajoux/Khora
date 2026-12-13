@@ -1,0 +1,21 @@
+[package]
+name = "the-size-of-the-state-and-of-a-save"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]
+# bz2 at level 9: https://docs.rs/bzip2
+bzip2 = "0.6"
+# zlib at levels 1 and 6, with the C zlib, whose output sizes the zlib module of Python gives:
+# https://docs.rs/flate2#implementation
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+# lzma at preset 0, in the .xz container, as the lzma module of Python writes it: https://docs.rs/liblzma
+liblzma = "0.4"
+# The Mersenne Twister of Python's random module, seeded by its init_by_array: https://docs.rs/rand_mt
+rand_mt = "6"
+# SHA-256, which deduplicates the chunks: https://docs.rs/sha2
+sha2 = "0.11"
+# Zstandard (RFC 8878) at levels 3 and 19, with a checksum: https://docs.rs/zstd
+zstd = "0.14"

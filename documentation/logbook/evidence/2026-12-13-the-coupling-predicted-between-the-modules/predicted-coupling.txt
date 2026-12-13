@@ -1,0 +1,14 @@
+Contract A
+  V(simulation) = [1, 2, 3, 4, 5, 6, 10, 13, 14] (9)
+  V(role) = [7, 8, 9, 10, 12, 15] (6)
+  V(presentation) = [2, 3, 7, 8, 9, 10, 11, 12, 14, 15] (10)
+  c(simulation, role) = 1/14 = 0.071 -> orthogonal
+  c(simulation, presentation) = 4/15 = 0.267 -> orthogonal
+  c(role, presentation) = 6/10 = 0.600 -> NOT orthogonal
+Contract B
+  V(simulation) = [1, 2, 3, 4, 5, 6, 10, 13, 14] (9)
+  V(role) = [7, 8, 9, 10, 12, 15] (6)
+  V(presentation) = [2, 3, 10, 11, 15] (5)
+  c(simulation, role) = 1/14 = 0.071 -> orthogonal
+  c(simulation, presentation) = 3/11 = 0.273 -> orthogonal
+  c(role, presentation) = 2/9 = 0.222 -> orthogonal

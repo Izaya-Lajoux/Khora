@@ -1,0 +1,10 @@
+zstd level 3
+  raw rows: 437280 bytes
+  rows + zstd: 379805 bytes
+  columns, keys as gaps: 391580 bytes
+  columns, keys as gaps + zstd: 370118 bytes
+zstd level 19
+  raw rows: 437280 bytes
+  rows + zstd: 379339 bytes
+  columns, keys as gaps: 391580 bytes
+  columns, keys as gaps + zstd: 368816 bytes

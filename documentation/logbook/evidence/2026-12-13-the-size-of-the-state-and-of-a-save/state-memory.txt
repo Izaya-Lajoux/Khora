@@ -1,0 +1,3 @@
+# Memory of the state, 300 million bodies
+velocities in binary32 (key 8, offset 12, velocity 12, mass 4): 36 B, 10.06 GiB
+velocities in binary64 (key 8, offset 12, velocity 24, mass 4): 48 B, 13.41 GiB

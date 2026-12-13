@@ -1,0 +1,30 @@
+# Case 1: two bodies, a = 1 au, e = 0.6, step of 3 600 s, 100 orbits
+Kepler period: 365.256350 d
+steps: 876615
+relative error of the period (99 complete passages): 5.477e-6
+relative error of the energy, largest: 3.807e-6
+momentum / Σ m|v|, largest: 2.731e-14
+change of angular momentum / Σ m|r × v|, largest: 1.020e-13
+phase against Kepler at 100 orbits: -1.0050°
+
+# Case 2: the Sun and the Earth, a = 1 au, a century (36 525 d)
+e = 0, step 1 d: phase -3.5506°, energy 2.188e-8
+e = 0, step 1 h: phase -0.0062°, energy 1.226e-13
+e = 0.0167, step 1 d: phase -3.7283°, energy 4.972e-6
+e = 0.0167, step 1 h: phase -0.0065°, energy 8.596e-9
+
+# Case 3: orbit by hand, 100 turns
+512 steps per orbit: energy 5.669e-9, phase 1.807°
+1024 steps per orbit: energy 3.544e-10, phase 0.452°
+
+# Case 4: the figure-eight, return after one period / size (2 |x₁(0)|)
+1000 steps: 4.065e-5
+10000 steps: 4.274e-7
+100000 steps: 2.457e-8
+1000000 steps: 2.055e-8
+
+# Case 5: the Earth and the Moon replaced by one mass
+seen from the Sun (1 au): 2.385e-7
+at 100 lunar distances: 3.648e-6
+at 200 lunar distances: 9.061e-7
+distance at which the error reaches 1e-6: 190.4 lunar distances

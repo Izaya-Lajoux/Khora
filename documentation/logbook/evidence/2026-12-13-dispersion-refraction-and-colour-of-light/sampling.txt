@@ -1,0 +1,4 @@
+reference 3 000 K: x = 0.4369, y = 0.4041
+uniform: root mean square error of chromaticity 0.01393; relative bias of XYZ 1.7e-3
+by the emitted light: root mean square error of chromaticity 0.00772; relative bias of XYZ 3.9e-4
+ratio of the errors, uniform / emitted: 1.8
