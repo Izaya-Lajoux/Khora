@@ -1,0 +1,23 @@
+[package]
+name = "configurator-interactive"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true # Private: deny.toml and about.toml then ask for no license.
+authors.workspace = true
+
+[package.metadata.architecture]
+# The external packages that it may depend on, read by the architecture test: ADR 0019.
+allowed-external-packages = ["ash"]
+
+[dependencies]
+presentation-application.workspace = true
+presentation-driven-adapter-for-managing-sessions-role.workspace = true
+presentation-driven-adapter-for-observing-universes-role.workspace = true
+presentation-driving-adapter-for-playing-sessions-vulkan.workspace = true
+role-application.workspace = true
+role-driven-adapter-for-advancing-universes-simulation.workspace = true
+role-driving-adapter-for-running-sessions-monotonic-clock.workspace = true
+simulation-application.workspace = true
+
+[lints]
+workspace = true

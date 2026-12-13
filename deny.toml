@@ -18,7 +18,16 @@ deny = [
   { crate = "openssl-sys", reason = "rustls: no system library to link when cross-compiling" },
 ]
 # Each entry names the crate and the dependencies that require two versions of it.
-skip = []
+skip = [
+  # winit 0.30 reaches X11 and Wayland through calloop 0.13 and smithay-client-toolkit 0.19.
+  { crate = "rustix@0.38.44", reason = "calloop, smithay-client-toolkit, winit" },
+  { crate = "linux-raw-sys@0.4.15", reason = "rustix 0.38, for winit" },
+  { crate = "windows-sys@0.59.0", reason = "rustix 0.38, for winit" },
+  { crate = "windows-sys@0.52.0", reason = "winit" },
+  { crate = "windows-sys@0.101.0", reason = "polling, for winit" },
+  { crate = "windows-link@0.101.0", reason = "windows-sys 0.101, for winit" },
+  { crate = "syn@2.0.119", reason = "thiserror 1, num_enum and zerocopy, for winit" },
+]
 skip-tree = []
 
 [licenses]
