@@ -1,9 +1,11 @@
 //! The toolchain: turns an operation into jobs, one for each combination of its axes,
 //! runs all of them, and reports each one.
 
+use toolchain_domain::architecture;
 use toolchain_domain::{ARTIFACTS, CHECKS, CargoTarget, Repository, Subject, names_of};
-use toolchain_driven_port_for_executing_jobs::{self as executing, ForExecutingJobs, Job};
+use toolchain_driven_port_for_executing_jobs::{self as executing, ForExecutingJobs, Job, Outcome};
 use toolchain_driven_port_for_inspecting_changes::ForInspectingChanges;
+use toolchain_driven_port_for_reading_workspaces::{self as reading, ForReadingWorkspaces};
 use toolchain_driven_port_for_reporting_progress::{
     Finished, ForReportingProgress, Operation, Results,
 };
@@ -12,33 +14,37 @@ use toolchain_driving_port_for_operating_repository::{
 };
 
 /// Applies verbs to the repository, through an executor of jobs, and reports each job.
-pub struct Toolchain<Executor, Changes, Reporter> {
+pub struct Toolchain<Executor, Changes, Reporter, Workspaces> {
     executor: Executor,
     changes: Changes,
     reporter: Reporter,
+    workspaces: Workspaces,
     repository: Repository,
 }
 
-impl<Executor, Changes, Reporter> Toolchain<Executor, Changes, Reporter> {
+impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Reporter, Workspaces> {
     pub fn new(
         executor: Executor,
         changes: Changes,
         reporter: Reporter,
+        workspaces: Workspaces,
         repository: Repository,
     ) -> Self {
         Self {
             executor,
             changes,
             reporter,
+            workspaces,
             repository,
         }
     }
 }
 
-impl<Executor, Changes, Reporter> Toolchain<Executor, Changes, Reporter>
+impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Reporter, Workspaces>
 where
     Executor: ForExecutingJobs,
     Reporter: ForReportingProgress,
+    Workspaces: ForReadingWorkspaces,
 {
     /// Runs every job, even after a failure, and reports each one as it runs.
     fn run(&self, request: &Request, jobs: &[Job]) -> Report {
@@ -59,7 +65,13 @@ where
                 .map(|job| {
                     let description = describe(job, request.profile);
                     self.reporter.job_started(&description);
-                    let outcome = self.executor.execute(job);
+                    let outcome = if job.verb == executing::Verb::Check
+                        && job.subject == "lints.architecture"
+                    {
+                        self.check_architecture()
+                    } else {
+                        self.executor.execute(job)
+                    };
                     self.reporter.job_finished(Finished {
                         description: &description,
                         succeeded: outcome.succeeded,
@@ -76,13 +88,69 @@ where
         self.reporter.operation_finished();
         report
     }
+
+    /// The rules of the template on the workspace: one line for each violation, with its rule.
+    fn check_architecture(&self) -> Outcome {
+        let workspace = match self.workspaces.read(&self.repository.root) {
+            Ok(workspace) => workspace,
+            Err(reading::ReadingError(message)) => {
+                return Outcome {
+                    succeeded: false,
+                    artifacts: Vec::new(),
+                    log: format!("the workspace cannot be read: {message}\n"),
+                };
+            }
+        };
+        let packages: Vec<architecture::Package> =
+            workspace.packages.into_iter().map(package).collect();
+        let violations = architecture::violations(&packages);
+        Outcome {
+            succeeded: violations.is_empty(),
+            artifacts: Vec::new(),
+            log: violations
+                .iter()
+                .map(|violation| {
+                    format!(
+                        "{} {}: {}\n",
+                        violation.rule, violation.package, violation.message
+                    )
+                })
+                .collect(),
+        }
+    }
 }
 
-impl<Executor, Changes, Reporter> ForOperatingRepository for Toolchain<Executor, Changes, Reporter>
+/// A package of the workspace, in the terms of the domain.
+fn package(package: reading::Package) -> architecture::Package {
+    architecture::Package {
+        name: package.name,
+        path: package.path,
+        dependencies: package
+            .dependencies
+            .into_iter()
+            .map(|dependency| architecture::Dependency {
+                name: dependency.name,
+                kind: match dependency.kind {
+                    reading::DependencyKind::Normal => architecture::DependencyKind::Normal,
+                    reading::DependencyKind::Development => {
+                        architecture::DependencyKind::Development
+                    }
+                    reading::DependencyKind::Build => architecture::DependencyKind::Build,
+                },
+                in_workspace: dependency.in_workspace,
+            })
+            .collect(),
+        allowed_external_packages: package.allowed_external_packages,
+    }
+}
+
+impl<Executor, Changes, Reporter, Workspaces> ForOperatingRepository
+    for Toolchain<Executor, Changes, Reporter, Workspaces>
 where
     Executor: ForExecutingJobs,
     Changes: ForInspectingChanges,
     Reporter: ForReportingProgress,
+    Workspaces: ForReadingWorkspaces,
 {
     fn operate(&self, request: &Request) -> Result<Report, UsageError> {
         accept_options_of_verb(request)?;
@@ -134,7 +202,7 @@ where
     }
 }
 
-impl<Executor, Changes, Reporter> Toolchain<Executor, Changes, Reporter> {
+impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Reporter, Workspaces> {
     /// One job for each combination of target, package and host that a subject splits along.
     fn expand(
         &self,

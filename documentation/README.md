@@ -71,6 +71,7 @@ The artifacts leave out the packages of `toolchain`.
 | `format.nix` | nixfmt | | rewrites the files |
 | `format.rust` | rustfmt | | rewrites the files |
 | `format.toml` | taplo | | rewrites the files |
+| `lints.architecture` | the rules of the [template](reference/architecture/template.md), on the graph that `cargo metadata` reports | | |
 | `lints.rust` | Clippy | target | applies its suggestions |
 | `lints.documentation` | rustdoc | target | |
 | `lints.nix` | statix, deadnix | | `statix fix`, `deadnix --edit` |

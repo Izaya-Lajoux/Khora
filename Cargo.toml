@@ -9,10 +9,13 @@ members = [
   "source/modules/toolchain/driven-adapters/for-executing-jobs/test-double",
   "source/modules/toolchain/driven-adapters/for-inspecting-changes/git",
   "source/modules/toolchain/driven-adapters/for-inspecting-changes/test-double",
+  "source/modules/toolchain/driven-adapters/for-reading-workspaces/cargo",
+  "source/modules/toolchain/driven-adapters/for-reading-workspaces/test-double",
   "source/modules/toolchain/driven-adapters/for-reporting-progress/terminal",
   "source/modules/toolchain/driven-adapters/for-reporting-progress/test-double",
   "source/modules/toolchain/driven-ports/for-executing-jobs",
   "source/modules/toolchain/driven-ports/for-inspecting-changes",
+  "source/modules/toolchain/driven-ports/for-reading-workspaces",
   "source/modules/toolchain/driven-ports/for-reporting-progress",
   "source/modules/toolchain/driving-adapters/for-operating-repository/command-line",
   "source/modules/toolchain/driving-ports/for-operating-repository",
@@ -40,10 +43,13 @@ toolchain-driven-adapter-for-executing-jobs-development-shell = { path = "source
 toolchain-driven-adapter-for-executing-jobs-test-double = { path = "source/modules/toolchain/driven-adapters/for-executing-jobs/test-double" }
 toolchain-driven-adapter-for-inspecting-changes-git = { path = "source/modules/toolchain/driven-adapters/for-inspecting-changes/git" }
 toolchain-driven-adapter-for-inspecting-changes-test-double = { path = "source/modules/toolchain/driven-adapters/for-inspecting-changes/test-double" }
+toolchain-driven-adapter-for-reading-workspaces-cargo = { path = "source/modules/toolchain/driven-adapters/for-reading-workspaces/cargo" }
+toolchain-driven-adapter-for-reading-workspaces-test-double = { path = "source/modules/toolchain/driven-adapters/for-reading-workspaces/test-double" }
 toolchain-driven-adapter-for-reporting-progress-terminal = { path = "source/modules/toolchain/driven-adapters/for-reporting-progress/terminal" }
 toolchain-driven-adapter-for-reporting-progress-test-double = { path = "source/modules/toolchain/driven-adapters/for-reporting-progress/test-double" }
 toolchain-driven-port-for-executing-jobs = { path = "source/modules/toolchain/driven-ports/for-executing-jobs" }
 toolchain-driven-port-for-inspecting-changes = { path = "source/modules/toolchain/driven-ports/for-inspecting-changes" }
+toolchain-driven-port-for-reading-workspaces = { path = "source/modules/toolchain/driven-ports/for-reading-workspaces" }
 toolchain-driven-port-for-reporting-progress = { path = "source/modules/toolchain/driven-ports/for-reporting-progress" }
 toolchain-driving-adapter-for-operating-repository-command-line = { path = "source/modules/toolchain/driving-adapters/for-operating-repository/command-line" }
 toolchain-driving-port-for-operating-repository = { path = "source/modules/toolchain/driving-ports/for-operating-repository" }

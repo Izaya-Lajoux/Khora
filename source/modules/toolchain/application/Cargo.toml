@@ -14,11 +14,13 @@ toolchain-domain.workspace = true
 toolchain-driving-port-for-operating-repository.workspace = true
 toolchain-driven-port-for-executing-jobs.workspace = true
 toolchain-driven-port-for-inspecting-changes.workspace = true
+toolchain-driven-port-for-reading-workspaces.workspace = true
 toolchain-driven-port-for-reporting-progress.workspace = true
 
 [dev-dependencies]
 toolchain-driven-adapter-for-executing-jobs-test-double.workspace = true
 toolchain-driven-adapter-for-inspecting-changes-test-double.workspace = true
+toolchain-driven-adapter-for-reading-workspaces-test-double.workspace = true
 toolchain-driven-adapter-for-reporting-progress-test-double.workspace = true
 
 [lints]
