@@ -57,8 +57,8 @@ as in the verdicts of the
 | --- | --- | --- |
 | Package | The tests of one package | The test doubles of its driven ports |
 | Module | The test harness of each driving port | The test doubles of the module |
-| Unattended | The `unattended` configuration on a fixture | Nothing: the whole product runs, with no person present |
-| Qualification | The `interactive` and `unattended` configurations on the qualification machine | Nothing |
+| Batch | The `batch` configuration on a fixture | Nothing: the whole product runs, with no person present |
+| Qualification | The `interactive` and `batch` configurations on the qualification machine | Nothing |
 
 The [performance](../specification/performance.md) page
 states the qualification machine.

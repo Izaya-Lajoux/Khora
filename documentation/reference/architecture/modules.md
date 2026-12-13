@@ -37,7 +37,7 @@ A dash marks a question that the list did not reach.
 | Evaluation of accelerations on the graphics card | yes | — | — | — | — | Driven adapter `vulkan` |
 | Calls from one module to another | yes | — | — | — | — | Connectors: their driven actor is a module |
 | Graph of the workspace, read from Cargo | yes | — | — | — | — | Driven adapter `cargo` |
-| Assemblies for play, for runs without a person and for development | no | yes | — | — | — | Configurators `interactive`, `unattended`, `development` |
+| Assemblies for play, for runs without a person and for development | no | yes | — | — | — | Configurators `interactive`, `batch`, `development` |
 
 ## Orthogonality
 

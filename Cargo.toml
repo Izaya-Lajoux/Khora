@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
 members = [
+  "source/configurators/batch",
   "source/configurators/development",
-  "source/configurators/headless",
   "source/modules/toolchain/application",
   "source/modules/toolchain/domain",
   "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell",
