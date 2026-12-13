@@ -1,0 +1,112 @@
+//! The presentation: turns the situation of the player into a view, and the requests of the
+//! player into requests to the roles. It holds no rule about what a role allows
+//! (PRESENTATION-1): it shows what the roles answer.
+
+use presentation_domain::{Direction, Viewpoint, written_date, written_pace};
+use presentation_driven_port_for_managing_sessions::{self as managing, ForManagingSessions};
+use presentation_driven_port_for_observing_universes::ForObservingUniverses;
+use presentation_driving_port_for_playing_sessions::{
+    self as playing, ForPlayingSessions, Request, View,
+};
+
+const NANOSECONDS_PER_SECOND: u64 = 1_000_000_000;
+
+/// The presentation of one front end.
+#[derive(Debug)]
+pub struct Presentation<Observing, Managing> {
+    observing: Observing,
+    managing: Managing,
+    viewpoint: Viewpoint,
+}
+
+impl<Observing, Managing> Presentation<Observing, Managing> {
+    pub fn new(observing: Observing, managing: Managing) -> Self {
+        Self {
+            observing,
+            managing,
+            viewpoint: Viewpoint::default(),
+        }
+    }
+}
+
+impl<Observing, Managing> Presentation<Observing, Managing>
+where
+    Observing: ForObservingUniverses,
+    Managing: ForManagingSessions,
+{
+    /// The request to the roles that a request of the player makes, if it makes one.
+    fn session_request(request: Request) -> Result<Option<managing::Request>, String> {
+        Ok(Some(match request {
+            Request::StartEmptyUniverse => managing::Request::StartEmptyUniverse,
+            Request::Pause => managing::Request::Pause,
+            Request::Resume => managing::Request::Resume,
+            Request::SetPace { seconds_per_second } => managing::Request::SetPace {
+                nanoseconds_per_second: seconds_per_second
+                    .checked_mul(NANOSECONDS_PER_SECOND)
+                    .ok_or_else(|| format!("a pace of {seconds_per_second} seconds per second is beyond what a pace can hold"))?,
+            },
+            Request::Pan(_) | Request::Look => return Ok(None),
+        }))
+    }
+
+    fn view(&self, feedback: Option<String>) -> View {
+        let lines = match self.observing.observe() {
+            Ok(observation) => vec![
+                format!(
+                    "date: {}",
+                    written_date(observation.date, observation.unit_nanoseconds)
+                ),
+                format!("revision: {}", observation.revision.number),
+                if observation.paused {
+                    "paused".to_owned()
+                } else {
+                    format!(
+                        "pace: {}",
+                        written_pace(observation.pace_nanoseconds_per_second)
+                    )
+                },
+            ],
+            Err(refusal) => vec![refusal.0],
+        };
+        let mut lines = lines;
+        lines.push(format!(
+            "viewpoint: {} m east, {} m north",
+            self.viewpoint.east_metres, self.viewpoint.north_metres
+        ));
+        View {
+            lines,
+            viewpoint: playing::Viewpoint {
+                east_metres: self.viewpoint.east_metres,
+                north_metres: self.viewpoint.north_metres,
+            },
+            feedback,
+        }
+    }
+}
+
+impl<Observing, Managing> ForPlayingSessions for Presentation<Observing, Managing>
+where
+    Observing: ForObservingUniverses,
+    Managing: ForManagingSessions,
+{
+    fn play(&mut self, request: Request) -> View {
+        if let Request::Pan(direction) = request {
+            self.viewpoint = self.viewpoint.panned(match direction {
+                playing::Direction::Left => Direction::Left,
+                playing::Direction::Right => Direction::Right,
+                playing::Direction::Up => Direction::Up,
+                playing::Direction::Down => Direction::Down,
+            });
+        }
+        let feedback = match Self::session_request(request) {
+            Ok(Some(session_request)) => self
+                .managing
+                .manage(session_request)
+                .err()
+                .map(|refusal| refusal.0),
+            Ok(None) => None,
+            Err(reason) => Some(reason),
+        };
+        self.view(feedback)
+    }
+}
