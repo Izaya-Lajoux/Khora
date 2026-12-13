@@ -69,7 +69,6 @@ and do not rely on an earlier conversation.
 - A branch is named `<type>/<description-in-kebab-case>`:
   the type of its commits, then an imperative phrase in English.
 - One branch serves one goal and becomes one pull request.
-  Never stack a branch on another one.
 - `main` takes a pull request by rebase:
   every commit of the branch lands on it.
   Leave no fix-up commit.
