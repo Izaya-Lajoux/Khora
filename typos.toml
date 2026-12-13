@@ -3,6 +3,10 @@
 
 [default.extend-words]
 facter = "facter" # nixos-facter, which detects the hardware of a NixOS host.
+# flate2, the crate of DEFLATE that the measurements of the logbook use.
+flate = "flate"
+# 1PN, the first post-Newtonian order, in the raw output of a first run of the logbook.
+pn = "pn"
 # TPIC, the code of space plasma simulations that the bibliography cites.
 tpic = "tpic"
 # French equivalents, in the French column of documentation/reference/glossary.md.
@@ -17,3 +21,6 @@ mouvement = "mouvement"
 persistant = "persistant"
 projet = "projet"
 raison = "raison"
+# French words of the raw output of a first run, in documentation/logbook/evidence/.
+mesure = "mesure"
+periode = "periode"

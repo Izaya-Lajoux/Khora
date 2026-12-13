@@ -1,0 +1,52 @@
+# M1: binary32 against the binary64 reference
+## e = 0.6, 100 orbits, step of 3 600 s
+variant | seeds | |ΔE/E| largest | |ΔE/E| final, root mean square | |phase| final, root mean square (°) | |phase| final, worst (°) | gap final, root mean square (m)
+rn | 1 | 1.04e-4 | 8.85e-5 | 5.6370 | 5.6370 | 5.895e9
+sr | 16 | 2.92e-4 | 1.20e-4 | 20.3080 | 41.9310 | 2.167e10
+  slope of growth: energy 0.39, phase 1.43
+sr-v64 | 16 | 2.95e-8 | 1.23e-8 | 0.0020 | 0.0047 | 2.131e6
+  slope of growth: energy 0.43, phase 1.42
+## e = 0.0167, 100 orbits, step of 3 600 s
+variant | seeds | |ΔE/E| largest | |ΔE/E| final, root mean square | |phase| final, root mean square (°) | |phase| final, worst (°) | gap final, root mean square (m)
+rn | 1 | 8.15e-5 | 5.59e-5 | 2.0334 | 2.0334 | 5.220e9
+sr | 16 | 1.36e-4 | 5.47e-5 | 1.5746 | 3.5416 | 4.042e9
+  slope of growth: energy 0.59, phase 1.96
+sr-v64 | 16 | 1.31e-8 | 5.93e-9 | 0.0002 | 0.0004 | 5.451e5
+  slope of growth: energy 0.57, phase 1.57
+## e = 0.6, 1000 orbits, step of 3 600 s
+variant | seeds | |ΔE/E| largest | |ΔE/E| final, root mean square | |phase| final, root mean square (°) | |phase| final, worst (°) | gap final, root mean square (m)
+rn | 1 | 2.57e-4 | 3.22e-5 | 93.4673 | 93.4673 | 1.110e11
+sr | 8 | 6.83e-4 | 3.06e-4 | 126.2650 | 162.8473 | 2.111e11
+  slope of growth: energy 0.50, phase 0.54
+sr-v64 | 8 | 9.87e-8 | 4.20e-8 | 0.0526 | 0.0927 | 5.534e7
+  slope of growth: energy 0.60, phase 1.40
+
+## Sweep of the step, e = 0.6, 100 orbits, 8 seeds
+step (h) | reference against Kepler (°) | sr against reference, root mean square (°) | sr against reference, worst (°)
+0.5 | 0.2513 | 26.5146 | 66.6791
+1 | 1.0050 | 23.5352 | 41.9310
+2 | 4.0183 | 8.6134 | 19.3009
+4 | 15.9407 | 6.7860 | 12.8701
+8 | 57.0026 | 3.9783 | 7.7504
+24 | 170.4816 | 0.2873 | 0.5056
+## Sweep of the step, e = 0.0167, 100 orbits, 8 seeds
+step (h) | reference against Kepler (°) | sr against reference, root mean square (°) | sr against reference, worst (°)
+0.5 | 0.0016 | 3.0129 | 6.3361
+1 | 0.0065 | 1.6001 | 2.9387
+2 | 0.0259 | 1.6652 | 3.2263
+4 | 0.1036 | 0.6906 | 1.1256
+8 | 0.4143 | 0.9487 | 1.5302
+24 | 3.7283 | 0.5124 | 0.8854
+
+## Translation by 5639034791 cells (10.0000 ly), e = 0.6, 100 orbits, step of one hour
+reference: same bits at every step: false; phase 6.985e-3°; gap 7.296e6 m
+sr: same bits at every step: true; phase 0.000e0°; gap 0.000e0 m
+sr-v64: same bits at every step: true; phase 0.000e0°; gap 0.000e0 m
+
+## Stagnation: 30 000 m/s, 10⁶ additions of 10⁻⁴ m/s (expected +100 m/s)
+to nearest: 30000.000000 m/s; stochastic: 30100.410156 m/s
+binary32 step at 30 000 m/s: 1.953125e-3 m/s
+relative bias, in binary32 epsilons: 0.0008
+
+## M2: cost of a kick v += a Δt over 2²⁰ binary32 velocities
+to nearest: 0.523 ns; stochastic: 3.981 ns; ratio 7.6

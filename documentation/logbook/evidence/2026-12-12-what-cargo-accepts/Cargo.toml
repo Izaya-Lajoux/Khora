@@ -1,0 +1,8 @@
+[package]
+name = "what-cargo-accepts"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]

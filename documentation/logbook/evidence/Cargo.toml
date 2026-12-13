@@ -1,0 +1,24 @@
+# The programs of the measured entries of the logbook, one package per entry, in the folder named
+# after the entry. A workspace of its own, apart from the workspace of Khôra at the root, so that
+# its dependencies stay out of the product: https://doc.rust-lang.org/cargo/reference/workspaces.html
+# documentation/how-to-guides/run-the-measurements-of-the-logbook-again.md runs each program.
+[workspace]
+resolver = "3"
+members = [
+  "2026-12-12-what-cargo-accepts",
+  "2026-12-13-dispersion-refraction-and-colour-of-light",
+  "2026-12-13-generating-a-star-against-reading-it",
+  "2026-12-13-light-arrivals-and-the-local-orbit-run-again",
+  "2026-12-13-reference-orbits-run-again",
+  "2026-12-13-the-coupling-predicted-between-the-modules",
+  "2026-12-13-the-fourier-terms-that-an-orbit-needs",
+  "2026-12-13-the-repository-against-the-derived-tree",
+  "2026-12-13-the-size-of-the-state-and-of-a-save",
+  "2026-12-13-velocities-in-single-precision-lose-the-phase",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Izaya Lajoux"]
+publish = false

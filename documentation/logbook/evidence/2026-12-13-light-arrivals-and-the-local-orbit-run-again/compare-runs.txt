@@ -1,0 +1,22 @@
+rows: 126 before, 126 after
+values that do not depend on time and differ: 0
+numbers of the local orbit identical: true
+scene | n | layout | median before (ms) | median after (ms)
+dense_front | 262144 | octree | 7.704 | 12.470
+dense_front | 262144 | sweep | 4.081 | 8.215
+dense_front | 262144 | t16_octree | 7.141 | 11.959
+dense_front | 262144 | t256_octree | 7.667 | 12.946
+dense_front | 262144 | t64_octree | 7.623 | 12.816
+dense_front | 262144 | time | 4.107 | 8.291
+disc | 262144 | octree | 52.220 | 70.729
+disc | 262144 | sweep | 40.998 | 50.672
+disc | 262144 | t16_octree | 4.987 | 8.614
+disc | 262144 | t256_octree | 4.793 | 7.413
+disc | 262144 | t64_octree | 3.688 | 6.496
+disc | 262144 | time | 7.178 | 10.395
+disc | 8192 | octree | 1.482 | 1.796
+disc | 8192 | sweep | 1.270 | 1.414
+disc | 8192 | t16_octree | 0.314 | 0.422
+disc | 8192 | t256_octree | 0.255 | 0.319
+disc | 8192 | t64_octree | 0.217 | 0.288
+disc | 8192 | time | 0.211 | 0.269

@@ -1,0 +1,10 @@
+[package]
+name = "the-repository-against-the-derived-tree"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]
+# The output of `cargo metadata`, as JSON: https://doc.rust-lang.org/cargo/commands/cargo-metadata.html
+serde_json = "1"

@@ -1,0 +1,8 @@
+# 1. Step of position by the edge of the root of the frame
+stellar system, 2⁴⁵ m: finest edge 1.678e7 m, step 1.000e0 m, relative error at 1 pc 6.48e-17, sharing distance 2.000e6 m = 0 au
+galaxy, 10²¹ m: finest edge 4.768e14 m, step 2.842e7 m, relative error at 1 pc 1.84e-9, sharing distance 5.684e13 m = 380 au
+galaxy, 2⁷⁰ m: finest edge 5.629e14 m, step 3.355e7 m, relative error at 1 pc 2.17e-9, sharing distance 6.711e13 m = 449 au
+
+# 2. Stagnation
+binary32 step at 30 000 m/s: 1.953125e-3 m/s; probability of rounding up: 0.05120
+expected change: 100.000 m/s; standard deviation: 0.430 m/s; five standard deviations: [97.85, 102.15] m/s

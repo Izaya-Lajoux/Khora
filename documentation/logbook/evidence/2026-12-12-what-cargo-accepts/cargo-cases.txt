@@ -1,0 +1,10 @@
+cargo 1.102.0-nightly (39eba940b 2026-11-27)
+1. a and b depend on each other, as ordinary dependencies; cargo test: refused
+  error: cyclic package dependency: package `a v0.1.0 (<root>/cycle/a)` depends on itself. Cycle:
+2. b depends on a for its tests only; cargo test: accepted
+  warning: unused dependency `b`
+3. a name of 70 characters; cargo build: accepted
+3. a name of 70 characters; cargo package: accepted
+4. a manifest with [package.metadata.architecture]; cargo build: accepted
+5. a package named core; cargo new: accepted
+  warning: package name `core` may be confused with the package with that name in Rust's standard library

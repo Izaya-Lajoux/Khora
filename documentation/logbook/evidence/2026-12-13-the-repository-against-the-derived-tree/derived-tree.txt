@@ -1,0 +1,70 @@
+# Derived tree: 57 packages mounted
+57 packages; 57 with a place; 0 without a place
+  domain             4
+  application        4
+  driving-port       8
+  driven-port        11
+  driving-adapter    4
+  driven-adapter     22
+  shared-kernel      1
+  technical-library  0
+  configurator       3
+
+
+0 violations of the rules; 0 findings to judge
+
+# Derived tree with seeded faults: 58 packages mounted
+58 packages; 57 with a place; 1 without a place
+  domain             4
+  application        4
+  driving-port       8
+  driven-port        11
+  driving-adapter    4
+  driven-adapter     22
+  shared-kernel      1
+  technical-library  0
+  configurator       3
+
+EXTERNAL-PACKAGE-1 (R0)      | role-driven-adapter-for-storing-saves-file-system | external package `flate2` missing from its list
+EXTERNAL-PACKAGE-1 (R0)      | simulation-driven-port-for-evaluating-accelerations | external package `ash` missing from its list
+DEPENDENCY-2 (R2)            | role-application | depends on `simulation-driving-port-for-inspecting-universes`
+DEPENDENCY-4 (R4)            | presentation-driven-adapter-for-issuing-orders-role | connector with external packages or a list that is not empty
+DEPENDENCY-5 (R5)            | shared-kernel | depends on the configurator `configurator-unattended`
+PORT-1 (R9)                  | presentation-driving-port-for-playing-sessions | no test harness `application/tests/for-playing-sessions/`
+TEMPLATE-NODE-1 (R10)        | presentation-widgets | no place of the template for `source/modules/presentation/widgets/`
+DEPENDENCY-8 (R11)           | role-driven-adapter-for-storing-saves-test-double | test dependency on `role-application`, of rank 3
+DEPENDENCY-8 (R11)           | shared-kernel | test dependency on `configurator-unattended`, of rank 4
+DEPENDENCY-9                 | role-domain | depends on `role-driven-port-for-storing-saves`
+
+10 violations of the rules; 0 findings to judge
+
+# cargo check of the derived tree: no error in 0.74 s
+
+# Repository
+14 packages; 1 with a place; 13 without a place
+  domain             0
+  application        0
+  driving-port       0
+  driven-port        0
+  driving-adapter    0
+  driven-adapter     0
+  shared-kernel      0
+  technical-library  0
+  configurator       1
+
+EXTERNAL-PACKAGE-2 (R0)      | configurator-headless | no list `package.metadata.architecture.allowed-external-packages`
+TEMPLATE-NODE-1 (R10)        | configurator-toolchain | no place of the template for `toolchain/configurator/`
+TEMPLATE-NODE-1 (R10)        | toolchain-application | no place of the template for `toolchain/application/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-adapter-for-executing-jobs-development-shell | no place of the template for `toolchain/driven-adapters/for-executing-jobs/development-shell/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-adapter-for-executing-jobs-test-double | no place of the template for `toolchain/driven-adapters/for-executing-jobs/test-double/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-adapter-for-inspecting-changes-git | no place of the template for `toolchain/driven-adapters/for-inspecting-changes/git/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-adapter-for-inspecting-changes-test-double | no place of the template for `toolchain/driven-adapters/for-inspecting-changes/test-double/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-adapter-for-reporting-progress-terminal | no place of the template for `toolchain/driven-adapters/for-reporting-progress/terminal/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-adapter-for-reporting-progress-test-double | no place of the template for `toolchain/driven-adapters/for-reporting-progress/test-double/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-port-for-executing-jobs | no place of the template for `toolchain/driven-ports/for-executing-jobs/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-port-for-inspecting-changes | no place of the template for `toolchain/driven-ports/for-inspecting-changes/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driven-port-for-reporting-progress | no place of the template for `toolchain/driven-ports/for-reporting-progress/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driving-adapter-for-operating-repository-command-line | no place of the template for `toolchain/driving-adapters/for-operating-repository/command-line/`
+TEMPLATE-NODE-1 (R10)        | toolchain-driving-port-for-operating-repository | no place of the template for `toolchain/driving-ports/for-operating-repository/`
+
+14 violations of the rules; 0 findings to judge

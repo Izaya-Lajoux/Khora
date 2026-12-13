@@ -1,0 +1,13 @@
+[package]
+name = "the-fourier-terms-that-an-orbit-needs"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]
+# DOP853 of Hairer, Nørsett and Wanner, with its dense output of order 7, as SciPy's solve_ivp
+# runs it: https://srenevey.github.io/ode-solvers/
+ode_solvers = "0.6"
+# The real FFT and its inverse, as numpy.fft.rfft and irfft: https://docs.rs/realfft
+realfft = "3"

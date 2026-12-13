@@ -1,0 +1,35 @@
+# Part 1: run again, 56 bytes per record, zlib 1, chunks of 1 024
+zlib: the C zlib
+Initial base: 6425733 bytes (first measurement 6425788) DIFFERENT
+Identical revision: 0 bytes (first measurement 0) identical
+1,024 edits in one chunk: 50196 bytes (first measurement 50198) DIFFERENT
+1,024 dispersed edits, chunks rewritten: 6425741 bytes (first measurement 6425765) DIFFERENT
+Dispersed edits as identifier and value pairs: 10161 bytes (first measurement 10160) DIFFERENT
+One velocity component in every row: 6425779 bytes (first measurement 6425803) DIFFERENT
+identical values: 1 of 6
+
+# Part 2: 36 bytes per record (the save)
+raw size: 4718592 bytes
+layout | codec | chunk | base | dispersed | dense | compression MB/s | decompression MB/s
+rows | zlib-1 | 256 | 3438637 | 859845 | 3438581 | 74 | 214
+rows | none | 256 | 4718592 | 1179648 | 4718592 | 11290 | 11010
+rows | zlib-1 | 1024 | 3440748 | 3440744 | 3440483 | 65 | 227
+rows | zlib-6 | 1024 | 3423254 | 3423238 | 3423195 | 30 | 227
+rows | lzma-0 | 1024 | 3220808 | 3220888 | 3220392 | 17 | 49
+rows | bz2-9 | 1024 | 3510023 | 3508859 | 3508778 | 12 | 25
+rows | none | 1024 | 4718592 | 4718592 | 4718592 | 10891 | 10064
+rows | zlib-1 | 4096 | 3447403 | 3447407 | 3447198 | 58 | 240
+rows | none | 4096 | 4718592 | 4718592 | 4718592 | 11516 | 10086
+rows | zlib-1 | 16384 | 3448551 | 3448531 | 3448431 | 57 | 239
+rows | none | 16384 | 4718592 | 4718592 | 4718592 | 11839 | 9451
+columns | zlib-1 | 256 | 3148461 | 369637 | 1478485 | 63 | 188
+columns | none | 256 | 4195328 | 393216 | 1572864 | 4357 | 7177
+columns | zlib-1 | 1024 | 3084650 | 1459547 | 1459451 | 88 | 245
+columns | zlib-6 | 1024 | 3080152 | 1458430 | 1458370 | 52 | 248
+columns | lzma-0 | 1024 | 3011488 | 1485512 | 1485472 | 19 | 51
+columns | bz2-9 | 1024 | 3328520 | 1584506 | 1584709 | 7 | 20
+columns | none | 1024 | 4198400 | 1572864 | 1572864 | 5403 | 7114
+columns | zlib-1 | 4096 | 3080408 | 1460267 | 1460176 | 67 | 253
+columns | none | 4096 | 4210688 | 1572864 | 1572864 | 5344 | 7436
+columns | zlib-1 | 16384 | 3081864 | 1460968 | 1460862 | 59 | 250
+columns | none | 16384 | 4259840 | 1572864 | 1572864 | 5885 | 7983
