@@ -1,0 +1,24 @@
+[package]
+name = "presentation-application"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[package.metadata.architecture]
+# The external packages that it may depend on, read by the architecture test: ADR 0019.
+allowed-external-packages = []
+
+[dependencies]
+presentation-domain.workspace = true
+presentation-driving-port-for-playing-sessions.workspace = true
+presentation-driven-port-for-observing-universes.workspace = true
+presentation-driven-port-for-managing-sessions.workspace = true
+
+[dev-dependencies]
+presentation-driven-adapter-for-managing-sessions-test-double.workspace = true
+presentation-driven-adapter-for-observing-universes-test-double.workspace = true
+shared-kernel.workspace = true
+
+[lints]
+workspace = true

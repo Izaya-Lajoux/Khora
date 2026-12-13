@@ -3,6 +3,28 @@ resolver = "3"
 members = [
   "source/configurators/batch",
   "source/configurators/development",
+  "source/modules/presentation/application",
+  "source/modules/presentation/domain",
+  "source/modules/presentation/driven-adapters/for-managing-sessions/role",
+  "source/modules/presentation/driven-adapters/for-managing-sessions/test-double",
+  "source/modules/presentation/driven-adapters/for-observing-universes/role",
+  "source/modules/presentation/driven-adapters/for-observing-universes/test-double",
+  "source/modules/presentation/driven-ports/for-managing-sessions",
+  "source/modules/presentation/driven-ports/for-observing-universes",
+  "source/modules/presentation/driving-adapters/for-playing-sessions/standard-streams",
+  "source/modules/presentation/driving-ports/for-playing-sessions",
+  "source/modules/role/application",
+  "source/modules/role/domain",
+  "source/modules/role/driven-adapters/for-advancing-universes/simulation",
+  "source/modules/role/driven-adapters/for-advancing-universes/test-double",
+  "source/modules/role/driven-ports/for-advancing-universes",
+  "source/modules/role/driving-adapters/for-running-sessions/monotonic-clock",
+  "source/modules/role/driving-ports/for-managing-sessions",
+  "source/modules/role/driving-ports/for-observing-universes",
+  "source/modules/role/driving-ports/for-running-sessions",
+  "source/modules/simulation/application",
+  "source/modules/simulation/domain",
+  "source/modules/simulation/driving-ports/for-evolving-universes",
   "source/modules/toolchain/application",
   "source/modules/toolchain/domain",
   "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell",
@@ -19,6 +41,7 @@ members = [
   "source/modules/toolchain/driven-ports/for-reporting-progress",
   "source/modules/toolchain/driving-adapters/for-operating-repository/command-line",
   "source/modules/toolchain/driving-ports/for-operating-repository",
+  "source/shared-kernel",
 ]
 
 [workspace.package]
@@ -37,6 +60,29 @@ clap = { version = "4", default-features = false, features = [
   "usage",
 ] }
 serde_json = "1"
+presentation-application = { path = "source/modules/presentation/application" }
+presentation-domain = { path = "source/modules/presentation/domain" }
+presentation-driven-adapter-for-managing-sessions-role = { path = "source/modules/presentation/driven-adapters/for-managing-sessions/role" }
+presentation-driven-adapter-for-managing-sessions-test-double = { path = "source/modules/presentation/driven-adapters/for-managing-sessions/test-double" }
+presentation-driven-adapter-for-observing-universes-role = { path = "source/modules/presentation/driven-adapters/for-observing-universes/role" }
+presentation-driven-adapter-for-observing-universes-test-double = { path = "source/modules/presentation/driven-adapters/for-observing-universes/test-double" }
+presentation-driven-port-for-managing-sessions = { path = "source/modules/presentation/driven-ports/for-managing-sessions" }
+presentation-driven-port-for-observing-universes = { path = "source/modules/presentation/driven-ports/for-observing-universes" }
+presentation-driving-adapter-for-playing-sessions-standard-streams = { path = "source/modules/presentation/driving-adapters/for-playing-sessions/standard-streams" }
+presentation-driving-port-for-playing-sessions = { path = "source/modules/presentation/driving-ports/for-playing-sessions" }
+role-application = { path = "source/modules/role/application" }
+role-domain = { path = "source/modules/role/domain" }
+role-driven-adapter-for-advancing-universes-simulation = { path = "source/modules/role/driven-adapters/for-advancing-universes/simulation" }
+role-driven-adapter-for-advancing-universes-test-double = { path = "source/modules/role/driven-adapters/for-advancing-universes/test-double" }
+role-driven-port-for-advancing-universes = { path = "source/modules/role/driven-ports/for-advancing-universes" }
+role-driving-adapter-for-running-sessions-monotonic-clock = { path = "source/modules/role/driving-adapters/for-running-sessions/monotonic-clock" }
+role-driving-port-for-managing-sessions = { path = "source/modules/role/driving-ports/for-managing-sessions" }
+role-driving-port-for-observing-universes = { path = "source/modules/role/driving-ports/for-observing-universes" }
+role-driving-port-for-running-sessions = { path = "source/modules/role/driving-ports/for-running-sessions" }
+shared-kernel = { path = "source/shared-kernel" }
+simulation-application = { path = "source/modules/simulation/application" }
+simulation-domain = { path = "source/modules/simulation/domain" }
+simulation-driving-port-for-evolving-universes = { path = "source/modules/simulation/driving-ports/for-evolving-universes" }
 toolchain-application = { path = "source/modules/toolchain/application" }
 toolchain-domain = { path = "source/modules/toolchain/domain" }
 toolchain-driven-adapter-for-executing-jobs-development-shell = { path = "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell" }

@@ -1,0 +1,13 @@
+[package]
+name = "presentation-driven-port-for-managing-sessions"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[package.metadata.architecture]
+# The external packages that it may depend on, read by the architecture test: ADR 0019.
+allowed-external-packages = []
+
+[lints]
+workspace = true
