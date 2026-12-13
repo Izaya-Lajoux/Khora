@@ -57,7 +57,17 @@ Each cell gives the terms for the tolerance 1e-4, then for 1e-7.
 
 ## Evidence
 
-- The program and its output wait for BACKLOG-8,
-  which carries them into the repository.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-the-fourier-terms-that-an-orbit-needs/`](evidence/2026-12-13-the-fourier-terms-that-an-orbit-needs).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`fourier-terms.rs`](evidence/2026-12-13-the-fourier-terms-that-an-orbit-needs/src/bin/fourier-terms.rs) | [`fourier-terms.txt`](evidence/2026-12-13-the-fourier-terms-that-an-orbit-needs/fourier-terms.txt) |
+
 - The series come from a linear resampling of the integrated points,
   which can raise the counts at the tolerance of 1e-7.

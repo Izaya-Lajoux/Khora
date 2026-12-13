@@ -155,3 +155,4 @@ Each page answers one question:
 | In which order does Khôra grow? | [Roadmap](roadmap.md) |
 | What comes next? | [Backlog](backlog.md) |
 | What did the work try and measure? | [Logbook](logbook/README.md) |
+| How is a measurement of the logbook run again? | [Run the measurements of the logbook again](how-to-guides/run-the-measurements-of-the-logbook-again.md) |

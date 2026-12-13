@@ -56,5 +56,14 @@ among those that the rules of dependency and of naming rely on?
 
 ## Evidence
 
-The manifests and the commands stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-12-what-cargo-accepts/`](evidence/2026-12-12-what-cargo-accepts).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`cargo-cases.rs`](evidence/2026-12-12-what-cargo-accepts/src/bin/cargo-cases.rs) | [`cargo-cases.txt`](evidence/2026-12-12-what-cargo-accepts/cargo-cases.txt) |

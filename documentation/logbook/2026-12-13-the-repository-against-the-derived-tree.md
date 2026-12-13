@@ -48,5 +48,14 @@ and does that tree hold the rules of dependency?
 
 ## Evidence
 
-The mounting program, the checker and their outputs
-stay outside the repository until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-the-repository-against-the-derived-tree/`](evidence/2026-12-13-the-repository-against-the-derived-tree).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`derived-tree.rs`](evidence/2026-12-13-the-repository-against-the-derived-tree/src/bin/derived-tree.rs) | [`derived-tree.txt`](evidence/2026-12-13-the-repository-against-the-derived-tree/derived-tree.txt) |

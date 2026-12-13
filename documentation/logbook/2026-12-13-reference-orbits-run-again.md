@@ -64,5 +64,14 @@ give, once computed again, the values that the fixtures rely on?
 
 ## Evidence
 
-The program and its raw output stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-reference-orbits-run-again/`](evidence/2026-12-13-reference-orbits-run-again).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`reference-orbits.rs`](evidence/2026-12-13-reference-orbits-run-again/src/bin/reference-orbits.rs) | [`reference-orbits.txt`](evidence/2026-12-13-reference-orbits-run-again/reference-orbits.txt) |

@@ -60,5 +60,15 @@ and how does a path best choose its wavelengths?
 
 ## Evidence
 
-The programs and their raw output stay outside the repository
-until BACKLOG-8 carries them in.
+The programs, ported to Rust, and their raw outputs are in
+[`evidence/2026-12-13-dispersion-refraction-and-colour-of-light/`](evidence/2026-12-13-dispersion-refraction-and-colour-of-light).
+The entry
+[The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md)
+compares them with the first runs, and the guide
+[Run the measurements of the logbook again](../how-to-guides/run-the-measurements-of-the-logbook-again.md)
+runs them.
+
+| Program | Raw output |
+| --- | --- |
+| [`dispersion.rs`](evidence/2026-12-13-dispersion-refraction-and-colour-of-light/src/bin/dispersion.rs) | [`dispersion.txt`](evidence/2026-12-13-dispersion-refraction-and-colour-of-light/dispersion.txt) |
+| [`sampling.rs`](evidence/2026-12-13-dispersion-refraction-and-colour-of-light/src/bin/sampling.rs) | [`sampling.txt`](evidence/2026-12-13-dispersion-refraction-and-colour-of-light/sampling.txt) |

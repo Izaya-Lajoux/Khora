@@ -44,3 +44,4 @@ and states its fact in place of a question and a result.
 | 2026-12-13 | [Every measurement run again](2026-12-13-every-measurement-run-again.md) | Measurement |
 | 2026-12-13 | [Choices that close six questions](2026-12-13-choices-that-close-six-questions.md) | Note |
 | 2026-12-13 | [The Fourier terms that an orbit needs](2026-12-13-the-fourier-terms-that-an-orbit-needs.md) | Measurement |
+| 2026-12-13 | [The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md) | Measurement |
