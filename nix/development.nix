@@ -10,7 +10,7 @@
   ...
 }:
 let
-  # The verbs of the toolchain: toolchain/configurator parses their arguments,
+  # The verbs of the toolchain: source/configurators/development parses their arguments,
   # and each one describes itself with --help.
   verbs = [
     "build"
@@ -129,7 +129,7 @@ in
     lib.genAttrs verbs (verb: {
       exec = ''
         cd "$DEVENV_ROOT"
-        exec cargo run --quiet --locked --package configurator-toolchain -- ${verb} "$@"
+        exec cargo run --quiet --locked --package configurator-development -- ${verb} "$@"
       '';
     })
     // {

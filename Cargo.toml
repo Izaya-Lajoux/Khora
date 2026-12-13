@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+  "source/configurators/development",
   "source/configurators/headless",
   "source/modules/toolchain/application",
   "source/modules/toolchain/domain",
@@ -15,7 +16,6 @@ members = [
   "source/modules/toolchain/driven-ports/for-reporting-progress",
   "source/modules/toolchain/driving-adapters/for-operating-repository/command-line",
   "source/modules/toolchain/driving-ports/for-operating-repository",
-  "toolchain/configurator",
 ]
 
 [workspace.package]

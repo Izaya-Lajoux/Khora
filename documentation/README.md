@@ -87,7 +87,8 @@ The artifacts leave out the packages of `toolchain`.
 
 Each command of the development shell prints its usage with `--help`
 and runs from any directory of the repository.
-The toolchain behind them lives in [`toolchain`](../toolchain),
+The toolchain behind them lives in
+[`source/modules/toolchain`](../source/modules/toolchain),
 and Cargo builds it on first use.
 The development shell also holds the Rust toolchain,
 the tools of these commands and the Git hooks.
