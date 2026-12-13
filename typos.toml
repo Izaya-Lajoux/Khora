@@ -3,3 +3,17 @@
 
 [default.extend-words]
 facter = "facter" # nixos-facter, which detects the hardware of a NixOS host.
+# TPIC, the code of space plasma simulations that the bibliography cites.
+tpic = "tpic"
+# French equivalents, in the French column of documentation/reference/glossary.md.
+bord = "bord"
+branche = "branche"
+composant = "composant"
+explicite = "explicite"
+fonctions = "fonctions"
+langage = "langage"
+limite = "limite"
+mouvement = "mouvement"
+persistant = "persistant"
+projet = "projet"
+raison = "raison"
