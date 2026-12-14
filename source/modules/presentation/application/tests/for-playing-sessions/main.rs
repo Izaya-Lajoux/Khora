@@ -5,13 +5,13 @@ use presentation_application::Presentation;
 use presentation_driven_adapter_for_managing_sessions_test_double::RecordingSessions;
 use presentation_driven_adapter_for_observing_universes_test_double::RecordedObservations;
 use presentation_driven_port_for_managing_sessions::{
-    Refusal as SessionRefusal, Request as SessionRequest,
+    Refusal as SessionRefusal, Request as SessionRequest, UnfitUniverse,
 };
-use presentation_driven_port_for_observing_universes::{Observation, Refusal};
+use presentation_driven_port_for_observing_universes::{Observation, ObservedBody, Refusal};
 use presentation_driving_port_for_playing_sessions::{
     Direction, ForPlayingSessions, Request, Viewpoint,
 };
-use shared_kernel::{Date, Revision};
+use shared_kernel::{Date, ExactPosition, MassParameter, PersistentIdentifier, Revision};
 
 const SECOND: u64 = 1_000_000_000;
 
@@ -22,6 +22,7 @@ fn observation(units: i64, paused: bool) -> Observation {
         unit_nanoseconds: SECOND,
         paused,
         pace_nanoseconds_per_second: 86_400 * SECOND,
+        bodies: Vec::new(),
     }
 }
 
@@ -154,4 +155,77 @@ fn a_pace_beyond_what_a_pace_holds_is_refused_before_the_roles() {
     });
     assert!(view.feedback.is_some());
     assert!(sessions.received().is_empty());
+}
+
+/// A body of identifier `number` and mass parameter `mass_parameter`, at the lower corner of the
+/// cell of indices (`x`, 0, 0) of a frame of leaf edge 2²⁰ m: its code holds x in every third bit.
+fn body(number: u64, mass_parameter: f32, x: u64) -> ObservedBody {
+    let code = (0..21).map(|level| ((x >> level) & 1) << (3 * level)).sum();
+    ObservedBody {
+        identifier: PersistentIdentifier { number },
+        mass_parameter: MassParameter::new(mass_parameter).unwrap(),
+        position: ExactPosition::new(PersistentIdentifier { number: 3 }, 20, code, [0; 3]).unwrap(),
+    }
+}
+
+/// Each body but the heaviest reads at its distance from the heaviest: 142 667 cells of 2²⁰ m are
+/// 149 597 192 192 m, 0.999 995 au.
+#[test]
+fn a_view_writes_the_distance_of_each_body_from_the_heaviest() {
+    let sessions = RecordingSessions::default();
+    let mut seen = observation(0, false);
+    seen.bodies = vec![body(1, 1e20, 1_000), body(2, 1e14, 1_000 + 142_667)];
+    let mut presentation = Presentation::new(RecordedObservations::new(vec![Ok(seen)]), &sessions);
+    let view = presentation.play(Request::Look);
+    assert_eq!(view.lines[3], "body 2: 0.999995 au from body 1");
+    assert_eq!(view.lines.len(), 5);
+}
+
+/// The player starts `two-body-eccentric`: the roles receive its recipe in exact numbers, and a
+/// refusal of it reads in words.
+#[test]
+fn a_universe_of_two_bodies_starts_through_the_roles_and_its_refusal_reads_in_words() {
+    let sessions = RecordingSessions::refusing(SessionRefusal::UnfitUniverse(
+        UnfitUniverse::OrbitBeyondTheFrame,
+    ));
+    let mut presentation = Presentation::new(
+        RecordedObservations::new(vec![Err(Refusal::NoSession)]),
+        &sessions,
+    );
+    let view = presentation.play(Request::StartTwoBodyEccentric);
+    assert_eq!(
+        view.feedback.as_deref(),
+        Some("an orbit too wide to hold its bodies precisely")
+    );
+    let [
+        SessionRequest::StartTwoBody {
+            primary,
+            semi_major_axis_metres,
+            eccentricity_millionths,
+            seed,
+            ..
+        },
+    ] = sessions.received()[..]
+    else {
+        panic!("{:?}", sessions.received());
+    };
+    assert_eq!(
+        (semi_major_axis_metres, eccentricity_millionths, seed),
+        (149_597_870_700, 600_000, 137)
+    );
+    assert_eq!(primary.cubic_metres_per_square_second(), 1.327_124_4e20_f32);
+}
+
+#[test]
+fn an_observation_that_the_universe_does_not_answer_reads_in_words() {
+    let sessions = RecordingSessions::default();
+    let mut presentation = Presentation::new(
+        RecordedObservations::new(vec![Err(Refusal::Unanswered)]),
+        &sessions,
+    );
+    let view = presentation.play(Request::Look);
+    assert_eq!(
+        view.lines[0],
+        "the universe did not answer for its last revision"
+    );
 }

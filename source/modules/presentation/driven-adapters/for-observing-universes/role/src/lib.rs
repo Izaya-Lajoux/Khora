@@ -1,7 +1,7 @@
 //! The connector from the presentation to the roles, for observations (DEPENDENCY-4).
 
 use presentation_driven_port_for_observing_universes::{
-    ForObservingUniverses, Observation, Refusal,
+    ForObservingUniverses, Observation, ObservedBody, Refusal,
 };
 use role_driving_port_for_observing_universes as role;
 
@@ -18,8 +18,18 @@ impl<Port: role::ForObservingUniverses> ForObservingUniverses for Roles<Port> {
                 unit_nanoseconds: observation.unit_nanoseconds,
                 paused: observation.paused,
                 pace_nanoseconds_per_second: observation.pace_nanoseconds_per_second,
+                bodies: observation
+                    .bodies
+                    .into_iter()
+                    .map(|body| ObservedBody {
+                        identifier: body.identifier,
+                        mass_parameter: body.mass_parameter,
+                        position: body.position,
+                    })
+                    .collect(),
             }),
             Err(role::Refusal::NoSession) => Err(Refusal::NoSession),
+            Err(role::Refusal::Unanswered) => Err(Refusal::Unanswered),
         }
     }
 }

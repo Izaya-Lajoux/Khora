@@ -5,6 +5,8 @@
 //!
 //! ```text
 //! start                     start a session in an empty universe
+//! start two-body-eccentric  start a session in two-body-eccentric: the Sun and the Earth on an
+//!                           orbit of 1 au and eccentricity 0.6
 //! pause | resume
 //! pace <seconds>            seconds of the timeline per second of wall-clock time
 //! pan left|right|up|down    move the viewpoint one step
@@ -23,6 +25,7 @@ fn request(line: &str) -> Result<Request, String> {
     let words: Vec<&str> = line.split_whitespace().collect();
     Ok(match words[..] {
         ["start"] => Request::StartEmptyUniverse,
+        ["start", "two-body-eccentric"] => Request::StartTwoBodyEccentric,
         ["pause"] => Request::Pause,
         ["resume"] => Request::Resume,
         ["look"] => Request::Look,
@@ -44,7 +47,7 @@ fn request(line: &str) -> Result<Request, String> {
         }),
         _ => {
             return Err(format!(
-                "`{line}` is no request: start, pause, resume, pace <seconds>, pan <direction> or look"
+                "`{line}` is no request: start, start two-body-eccentric, pause, resume, pace <seconds>, pan <direction> or look"
             ));
         }
     })

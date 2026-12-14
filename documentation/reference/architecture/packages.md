@@ -246,6 +246,13 @@ and manages their event loop ([winit][winit]).
 The configurator `batch` runs a session with no person present:
 a script writes to the standard input of `standard-streams`
 and reads the observations on its standard output.
+Both configurators of a session build the simulation
+as one writer and a reader of what it publishes,
+and hand the writer to the connector `simulation`
+of `for-advancing-universes`
+and the reader to that of `for-reading-universes`.
+The writer is not `Clone`, so its type keeps it one
+([ADR 0021](../../decisions/0021-publish-each-change-as-a-committed-revision-with-one-writer.md)).
 The configurator `development` is the program
 that the commands of the development shell run.
 

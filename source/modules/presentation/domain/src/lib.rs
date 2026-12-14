@@ -1,11 +1,12 @@
-//! The domain of the presentation: the viewpoint of the player, how a view writes dates, paces and
-//! masses, and how a mass in kilograms becomes a mass parameter.
+//! The domain of the presentation: the viewpoint of the player, how a view writes dates, paces,
+//! masses and distances, how a mass in kilograms becomes a mass parameter, the universes that a
+//! player starts, and how an exact position becomes metres for display.
 //!
 //! The simulation and the role carry the mass of a body as its mass parameter μ = G m, and this
 //! domain alone holds G, so that the uncertainty of G reaches what a player reads and never an
 //! orbit: GRAVITY-3 and ADR 0038.
 
-use shared_kernel::{Date, MassParameter};
+use shared_kernel::{Date, ExactPosition, MassParameter};
 
 /// The astronomical unit, exact in metres since the IAU 2012 Resolution B2:
 /// <https://www.iau.org/static/resolutions/IAU2012_English.pdf>
@@ -175,9 +176,128 @@ fn superscript(exponent: i32) -> String {
         .collect()
 }
 
+/// The nominal mass parameters of the Sun and of the Earth, in m³ s⁻², exact: IAU 2015
+/// Resolution B3,
+/// <https://www.iau.org/common/Uploaded%20files/IAUGA2015-Resolution-B3-recommended-nominal-conversion.pdf>.
+pub const NOMINAL_SOLAR_MASS_PARAMETER: f64 = 1.327_124_4e20;
+pub const NOMINAL_TERRESTRIAL_MASS_PARAMETER: f64 = 3.986_004e14;
+
+/// A universe of two bodies, as the player asks for it: the recipe in exact numbers, so that no
+/// value that the presentation rounds enters the simulation (POSITION-3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TwoBody {
+    pub primary: MassParameter,
+    pub secondary: MassParameter,
+    pub semi_major_axis_metres: u64,
+    pub eccentricity_millionths: u32,
+    pub seed: u64,
+}
+
+/// `two-body-eccentric` of documentation/reference/test-strategy/fixtures.md: the Sun and the
+/// Earth by their nominal mass parameters, each rounded to nearest binary32, on an orbit of
+/// semi-major axis 1 au and eccentricity 0.6, with the seed of the fixtures, 137.
+pub const fn two_body_eccentric() -> TwoBody {
+    TWO_BODY_ECCENTRIC
+}
+
+/// The recipe of `two_body_eccentric`, evaluated when the crate compiles: a nominal mass
+/// parameter that the kernel refused would stop the build, never the program.
+const TWO_BODY_ECCENTRIC: TwoBody = TwoBody {
+    primary: nominal(NOMINAL_SOLAR_MASS_PARAMETER),
+    secondary: nominal(NOMINAL_TERRESTRIAL_MASS_PARAMETER),
+    semi_major_axis_metres: ASTRONOMICAL_UNIT_METRES.unsigned_abs(),
+    eccentricity_millionths: 600_000,
+    seed: 137,
+};
+
+/// The nominal mass parameter `value` in m³ s⁻², rounded to nearest binary32: `as` rounds to
+/// nearest, ties to even, <https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast>.
+const fn nominal(value: f64) -> MassParameter {
+    match MassParameter::new(value as f32) {
+        Some(mass_parameter) => mass_parameter,
+        None => panic!("a nominal mass parameter rounds to a normal binary32"),
+    }
+}
+
+/// A position for display: metres from an anchor, along the axes of their frame. It rounds the
+/// exact position once, here, and never goes back: it has no constructor but `to_metres`, and
+/// nothing turns it into an exact position, so no value of a view enters a computation of the
+/// simulation (POSITION-3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DisplayPosition {
+    metres: [f64; 3],
+}
+
+impl DisplayPosition {
+    /// The metres from the anchor, on each axis of the frame.
+    pub const fn metres(self) -> [f64; 3] {
+        self.metres
+    }
+
+    /// The distance from the anchor, in metres.
+    pub fn distance_metres(self) -> f64 {
+        let [x, y, z] = self.metres;
+        x.hypot(y).hypot(z)
+    }
+}
+
+/// The levels of the octree of a frame: 21 bits of index on each of three axes.
+const LEVELS: u32 = 21;
+
+/// The index on one axis of a cell code: every third bit of `code`, from the lowest, gathered
+/// into 21 bits, as the simulation interleaves them, x in the lowest bit, then y, then z (Baert,
+/// 2013, Morton encoding/decoding through bit interleaving,
+/// <https://www.forceflow.be/2013/10/07/morton-encodingdecoding-through-bit-interleaving-implementations/>).
+fn cell_index(code: u64, axis: u32) -> i64 {
+    (0..LEVELS)
+        .map(|level| ((code >> (3 * level + axis)) & 1) << level)
+        .sum::<u64>() as i64
+}
+
+/// The position `position` in metres from `anchor`, or `None` when the two lie in different
+/// frames, or in frames of different leaf edges: the presentation does not yet chain frames.
+///
+/// The cells part in integers, exactly, and the offsets part in binary64, exactly, since both
+/// offsets are binary32 in [0, 1); their sum rounds once, and the power of two of the leaf edge
+/// scales it exactly. The difference comes first, so the distance between two bodies far from
+/// the origin keeps the bits that their coordinates would lose (Ishiyama, Fukushige and Makino,
+/// 2009, <https://arxiv.org/abs/0910.0121>).
+pub fn to_metres(position: ExactPosition, anchor: ExactPosition) -> Option<DisplayPosition> {
+    if position.frame() != anchor.frame()
+        || position.leaf_edge_exponent() != anchor.leaf_edge_exponent()
+    {
+        return None;
+    }
+    // 2^exponent from its bits, for the exponents of a normal binary64.
+    let exponent = position.leaf_edge_exponent();
+    let edge = (-1022..=1023)
+        .contains(&exponent)
+        .then(|| f64::from_bits(((exponent + 1023) as u64) << 52))?;
+    let (to, from) = (position.offset_bits(), anchor.offset_bits());
+    let metres = std::array::from_fn(|axis| {
+        let cells = cell_index(position.cell_code(), axis as u32)
+            - cell_index(anchor.cell_code(), axis as u32);
+        let offsets = f64::from(f32::from_bits(to[axis])) - f64::from(f32::from_bits(from[axis]));
+        (cells as f64 + offsets) * edge
+    });
+    Some(DisplayPosition { metres })
+}
+
+/// A distance for the player: in astronomical units from a thousandth of one, to six decimals,
+/// `0.400000 au`; in kilometres below, to three, `1234.567 km`.
+pub fn written_distance(metres: f64) -> String {
+    let astronomical_units = metres / ASTRONOMICAL_UNIT_METRES as f64;
+    if astronomical_units >= 1e-3 {
+        format!("{astronomical_units:.6} au")
+    } else {
+        format!("{:.3} km", metres / 1_000.0)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shared_kernel::PersistentIdentifier;
 
     #[test]
     fn a_date_reads_as_days_and_a_time_of_day() {
@@ -197,12 +317,6 @@ mod tests {
         assert_eq!(written_pace(90_000_000_000), "90 seconds per second");
         assert_eq!(written_pace(1_500), "1500 nanoseconds per second");
     }
-
-    /// The nominal mass parameters of the Sun and of the Earth, in m³ s⁻², exact: IAU 2015
-    /// Resolution B3,
-    /// <https://www.iau.org/common/Uploaded%20files/IAUGA2015-Resolution-B3-recommended-nominal-conversion.pdf>.
-    const NOMINAL_SOLAR_MASS_PARAMETER: f64 = 1.327_124_4e20;
-    const NOMINAL_TERRESTRIAL_MASS_PARAMETER: f64 = 3.986_004e14;
 
     /// The Earth, by its nominal mass parameter rounded to binary32, reads with the uncertainty of
     /// G in its last two digits; a mass of 1 kg needs no power of ten; and a rounding that carries
@@ -297,5 +411,66 @@ mod tests {
             .panned(Direction::Right)
             .panned(Direction::Down);
         assert_eq!(viewpoint, Viewpoint::default());
+    }
+
+    fn exact(code: u64, offsets: [f32; 3]) -> ExactPosition {
+        let frame = PersistentIdentifier { number: 3 };
+        ExactPosition::new(frame, 20, code, offsets.map(f32::to_bits)).unwrap()
+    }
+
+    /// The Morton code of indices (x, y, z): x in every third bit from bit 0, y from bit 1, z
+    /// from bit 2.
+    fn code([x, y, z]: [u64; 3]) -> u64 {
+        (0..21)
+            .map(|level| {
+                ((x >> level) & 1) << (3 * level)
+                    | ((y >> level) & 1) << (3 * level + 1)
+                    | ((z >> level) & 1) << (3 * level + 2)
+            })
+            .sum()
+    }
+
+    /// A body 3 cells and a half east, 1 cell north and 2 cells below its anchor, in a frame of
+    /// leaf edge 2²⁰ m, lies (3.5, 1, −2) × 2²⁰ m from it, exactly, near the last cell of an axis,
+    /// where the high bits of the code count.
+    #[test]
+    fn an_exact_position_becomes_metres_from_its_anchor() {
+        let anchor = exact(code([2_097_147, 10, 12]), [0.25, 0.0, 0.5]);
+        let body = exact(code([2_097_150, 11, 10]), [0.75, 0.0, 0.5]);
+        let edge = f64::from(1 << 20);
+        let metres = to_metres(body, anchor).unwrap().metres();
+        assert_eq!(metres, [3.5 * edge, edge, -2.0 * edge]);
+        let shifted = to_metres(anchor, anchor).unwrap();
+        assert_eq!(shifted.distance_metres(), 0.0);
+    }
+
+    /// Two frames, or two leaf edges, give no distance: the presentation does not chain frames.
+    #[test]
+    fn positions_in_different_frames_give_no_metres() {
+        let anchor = exact(0, [0.0; 3]);
+        let elsewhere =
+            ExactPosition::new(PersistentIdentifier { number: 4 }, 20, 0, [0; 3]).unwrap();
+        let coarser =
+            ExactPosition::new(PersistentIdentifier { number: 3 }, 21, 0, [0; 3]).unwrap();
+        assert_eq!(to_metres(elsewhere, anchor), None);
+        assert_eq!(to_metres(coarser, anchor), None);
+    }
+
+    #[test]
+    fn a_distance_reads_in_astronomical_units_or_below_in_kilometres() {
+        assert_eq!(written_distance(0.4 * 149_597_870_700.0), "0.400000 au");
+        assert_eq!(written_distance(1_234_567.0), "1234.567 km");
+    }
+
+    /// The recipe of `two-body-eccentric` holds the numbers of the fixture.
+    #[test]
+    fn two_body_eccentric_holds_the_numbers_of_its_fixture() {
+        let recipe = two_body_eccentric();
+        assert_eq!(recipe.semi_major_axis_metres, 149_597_870_700);
+        assert_eq!(recipe.eccentricity_millionths, 600_000);
+        assert_eq!(
+            recipe.secondary.cubic_metres_per_square_second(),
+            3.986_004e14_f32
+        );
     }
 }

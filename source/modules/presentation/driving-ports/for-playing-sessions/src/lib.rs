@@ -15,6 +15,10 @@ pub enum Direction {
 pub enum Request {
     /// Starts a session in an empty universe, as a watcher.
     StartEmptyUniverse,
+    /// Starts a session in `two-body-eccentric`, as a watcher: the Sun and the Earth on an orbit
+    /// of 1 au and eccentricity 0.6, from periapsis (documentation/reference/test-strategy/
+    /// fixtures.md).
+    StartTwoBodyEccentric,
     /// Moves the viewpoint one step.
     Pan(Direction),
     Pause,

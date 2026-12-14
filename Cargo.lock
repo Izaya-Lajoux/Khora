@@ -290,8 +290,10 @@ dependencies = [
  "presentation-driven-adapter-for-managing-sessions-role",
  "presentation-driven-adapter-for-observing-universes-role",
  "presentation-driving-adapter-for-playing-sessions-vulkan",
+ "presentation-driving-port-for-playing-sessions",
  "role-application",
  "role-driven-adapter-for-advancing-universes-simulation",
+ "role-driven-adapter-for-reading-universes-simulation",
  "role-driving-adapter-for-running-sessions-monotonic-clock",
  "simulation-application",
 ]
@@ -1266,6 +1268,9 @@ dependencies = [
 [[package]]
 name = "presentation-driven-port-for-managing-sessions"
 version = "0.1.0"
+dependencies = [
+ "shared-kernel",
+]
 
 [[package]]
 name = "presentation-driven-port-for-observing-universes"
@@ -1371,7 +1376,9 @@ version = "0.1.0"
 dependencies = [
  "role-domain",
  "role-driven-adapter-for-advancing-universes-test-double",
+ "role-driven-adapter-for-reading-universes-test-double",
  "role-driven-port-for-advancing-universes",
+ "role-driven-port-for-reading-universes",
  "role-driving-port-for-managing-sessions",
  "role-driving-port-for-observing-universes",
  "role-driving-port-for-running-sessions",

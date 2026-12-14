@@ -12,7 +12,7 @@ use role_driven_port_for_reading_universes::{
     Facts, Fields, ForReadingUniverses, Refusal, Request, Unoffered, Window,
 };
 use shared_kernel::{Date, MassParameter, PersistentIdentifier, Revision};
-use simulation_application::Simulation;
+use simulation_application::{Reader, simulation};
 
 fn facts(revision: u64, scope: PersistentIdentifier, bodies: bool, trail: bool) -> Request {
     Request::Facts {
@@ -115,18 +115,19 @@ fn holds_the_contract(universe: &impl ForReadingUniverses, root: PersistentIdent
 fn the_simulation_holds_the_contract() {
     let [primary, secondary] =
         [1.327_124_4e20, 3.986_004e14].map(|value| MassParameter::new(value).unwrap());
-    let mut advancing = Advancing(Simulation::new());
+    let (writer, reader) = simulation();
+    let mut advancing = Advancing(writer);
     advancing
         .start(StartingUniverse::TwoBody {
             primary,
             secondary,
-            semi_major_axis: 149_597_870_700.0,
-            eccentricity: 0.0,
+            semi_major_axis_metres: 149_597_870_700,
+            eccentricity_millionths: 0,
             seed: 137,
         })
         .unwrap();
     advancing.advance(Date { units: 86_400 }).unwrap();
-    holds_the_contract(&Reading(&advancing.0), PersistentIdentifier { number: 3 });
+    holds_the_contract(&Reading(&reader), PersistentIdentifier { number: 3 });
 }
 
 /// The double, scripted with the bodies of the simulation at its two revisions, as a test of role
@@ -136,26 +137,27 @@ fn the_test_double_holds_the_contract() {
     let root = PersistentIdentifier { number: 3 };
     let [primary, secondary] =
         [1.327_124_4e20, 3.986_004e14].map(|value| MassParameter::new(value).unwrap());
-    let mut advancing = Advancing(Simulation::new());
+    let (writer, reader) = simulation();
+    let mut advancing = Advancing(writer);
     advancing
         .start(StartingUniverse::TwoBody {
             primary,
             secondary,
-            semi_major_axis: 149_597_870_700.0,
-            eccentricity: 0.0,
+            semi_major_axis_metres: 149_597_870_700,
+            eccentricity_millionths: 0,
             seed: 137,
         })
         .unwrap();
-    let bodies_at = |simulation: &Simulation, revision: u64| {
-        Reading(simulation)
+    let bodies_at = |reader: &Reader, revision: u64| {
+        Reading(reader)
             .read(facts(revision, root, true, false))
             .unwrap()
             .into_parts()
     };
-    let (start, at_start) = bodies_at(&advancing.0, 0);
+    let (start, at_start) = bodies_at(&reader, 0);
     let mut scripted = ScriptedFacts::started(root, start, at_start.bodies.unwrap());
     advancing.advance(Date { units: 86_400 }).unwrap();
-    let (date, after) = bodies_at(&advancing.0, 1);
+    let (date, after) = bodies_at(&reader, 1);
     scripted.commit(date, after.bodies.unwrap());
     holds_the_contract(&scripted, root);
 }

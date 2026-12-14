@@ -122,7 +122,7 @@ No expected change of the product touches `toolchain`.
 | Reads | Dated interventions and requests for detail, through its driving ports; types of the shared kernel. |
 | Offers | `for-evolving-universes`, `for-inspecting-universes`. |
 | Requires | `for-evaluating-accelerations`. |
-| Invariants | One timeline ([TIMELINE-1][universe]); each interaction counted once ([RESOLUTION-15][resolution]); the count of represented bodies ([POPULATION-1][galaxy]). |
+| Invariants | One timeline ([TIMELINE-1][universe]); one writer, which publishes each revision whole, and readers that each read the last revision published, with no lock held while they read ([REVISION-3][revisions], [ADR 0021](../../decisions/0021-publish-each-change-as-a-committed-revision-with-one-writer.md)); each interaction counted once ([RESOLUTION-15][resolution]); the count of represented bodies ([POPULATION-1][galaxy]). |
 | Test of orthogonality | Its test suite passes with no session, with a test double in place of the graphics card. |
 | Open questions | Where does a cheaper representation stop being safe, for each phenomenon still to write? |
 | What would refute it | Having to write a mandate, an order or a receipt. |
@@ -149,7 +149,7 @@ No expected change of the product touches `toolchain`.
 
 | Field | Content |
 | --- | --- |
-| Definition | Turns the situation of a player into something to perceive and to act on, and keeps each offered order bound to its meaning until the player confirms it. Its domain writes dates, paces and masses for the player, masses in kilograms with the uncertainty of G, and its drafts of orders turn a mass in kilograms into a mass parameter. |
+| Definition | Turns the situation of a player into something to perceive and to act on, and keeps each offered order bound to its meaning until the player confirms it. Its domain writes dates, paces, masses and distances for the player, masses in kilograms with the uncertainty of G, turns an exact position into metres from an anchor for display, the only rounding of a position for a view, and its drafts of orders turn a mass in kilograms into a mass parameter. |
 | Form | Module: the last question, orthogonal to the three other modules under PRESENTATION-1. |
 | Subdomain | Supporting subdomain. |
 | Template node | `presentation/` |
@@ -267,3 +267,4 @@ or a technical library when no external package fits.
 [galaxy]: ../specification/galaxy.md
 [roles]: ../specification/roles.md
 [observation]: ../specification/observation.md
+[revisions]: revisions.md

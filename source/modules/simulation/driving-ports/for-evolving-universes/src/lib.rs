@@ -1,9 +1,13 @@
 //! What the simulation offers to evolve a universe: start it, then advance it towards a date.
 //! documentation/reference/architecture/ports.md gives what crosses this port.
 
-use shared_kernel::{Date, MassParameter, Revision};
+use shared_kernel::{Date, MassParameter, PersistentIdentifier, Revision};
 
-/// What a universe starts from.
+/// What a universe starts from. A recipe carries no position, and no floating-point number but
+/// the mass parameter of each body: a binary32 that the shared kernel states exactly, the value
+/// that the simulation computes with (ADR 0038). What enters the simulation is exact, so a value
+/// that another module rounded for display cannot reach a computation through it (POSITION-3,
+/// CRITERION-UNIVERSE-8).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Recipe {
     /// A universe with no body (START-1).
@@ -14,10 +18,11 @@ pub enum Recipe {
         /// The body that the secondary orbits.
         primary: MassParameter,
         secondary: MassParameter,
-        /// The semi-major axis of the relative orbit, in metres.
-        semi_major_axis: f64,
-        /// In [0, 1).
-        eccentricity: f64,
+        /// The semi-major axis of the relative orbit, in whole metres: the astronomical unit is
+        /// one, 149 597 870 700 m (IAU 2012 Resolution B2).
+        semi_major_axis_metres: u64,
+        /// The eccentricity in millionths, below 1 000 000.
+        eccentricity_millionths: u32,
         /// The seed of the universe, which keys the draws that round its state.
         seed: u64,
     },
@@ -31,14 +36,16 @@ pub struct Committed {
     pub revision: Revision,
     /// The length of the unit of the dates, in nanoseconds.
     pub unit_nanoseconds: u64,
+    /// The container whose frame holds every body: the scope in which to inspect the universe.
+    pub root_frame: PersistentIdentifier,
 }
 
 /// Why the simulation refused a recipe; the earlier universe, if any, stays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnfitRecipe {
-    /// An eccentricity outside [0, 1).
+    /// An eccentricity of one or more: no ellipse.
     EccentricityOutsideTheEllipse,
-    /// A semi-major axis at or below zero, or not a number.
+    /// A semi-major axis of zero.
     SemiMajorAxisNotPositive,
     /// Two mass parameters of zero: nothing pulls.
     NoMassParameter,

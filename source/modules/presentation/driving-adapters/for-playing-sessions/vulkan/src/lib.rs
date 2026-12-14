@@ -24,11 +24,14 @@ const REFRESH: Duration = Duration::from_millis(100);
 /// The name of the game, first in the title.
 const NAME: &str = "Khôra";
 
-/// Starts a session in an empty universe and plays it in a window, until the window closes.
-pub fn run(session: &mut impl ForPlayingSessions) -> Result<(), EventLoopError> {
+/// Plays a session in a window, until the window closes: `start`, the first request, once the
+/// window opens, then the keys of the player and a look at each refresh. A refusal of `start`
+/// shows in the title, as any other.
+pub fn run(session: &mut impl ForPlayingSessions, start: Request) -> Result<(), EventLoopError> {
     let event_loop = EventLoop::new()?;
     let mut front = Front {
         session,
+        start,
         window: None,
     };
     event_loop.run_app(&mut front)
@@ -36,6 +39,7 @@ pub fn run(session: &mut impl ForPlayingSessions) -> Result<(), EventLoopError> 
 
 struct Front<'session, Session> {
     session: &'session mut Session,
+    start: Request,
     window: Option<Window>,
 }
 
@@ -63,7 +67,7 @@ impl<Session: ForPlayingSessions> ApplicationHandler for Front<'_, Session> {
         match event_loop.create_window(Window::default_attributes().with_title(NAME)) {
             Ok(window) => {
                 self.window = Some(window);
-                self.play(Request::StartEmptyUniverse);
+                self.play(self.start);
             }
             Err(error) => {
                 eprintln!("error: no window: {error}");

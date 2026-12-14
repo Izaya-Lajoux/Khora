@@ -9,5 +9,8 @@ authors.workspace = true
 # The external packages that it may depend on, read by the architecture test: ADR 0019.
 allowed-external-packages = []
 
+[dependencies]
+shared-kernel.workspace = true
+
 [lints]
 workspace = true
