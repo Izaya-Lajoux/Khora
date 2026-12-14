@@ -16,9 +16,11 @@ role-driving-port-for-running-sessions.workspace = true
 role-driving-port-for-managing-sessions.workspace = true
 role-driving-port-for-observing-universes.workspace = true
 role-driven-port-for-advancing-universes.workspace = true
+role-driven-port-for-reading-universes.workspace = true
 
 [dev-dependencies]
 role-driven-adapter-for-advancing-universes-test-double.workspace = true
+role-driven-adapter-for-reading-universes-test-double.workspace = true
 
 [lints]
 workspace = true

@@ -109,3 +109,30 @@ fn a_script_reads_one_view_per_request() {
     assert!(views[2].ends_with("viewpoint: 149597870700 m east, 0 m north"));
     assert!(views[3].starts_with("error: `fly` is no request"));
 }
+
+/// The Earth starts at the periapsis of `two-body-eccentric`, a (1 − e) = 0.4 au from the Sun,
+/// and the distance that the view writes moves as the clock runs the session: 10 s at one day per
+/// second, 10 days.
+#[test]
+fn a_view_of_two_body_eccentric_writes_the_distance_of_the_earth_from_the_sun() {
+    let roles = configurator_batch::roles();
+    let mut front = configurator_batch::front(&roles);
+    let distance = |view: &str| {
+        view.lines()
+            .find(|line| line.starts_with("body 2: "))
+            .unwrap_or_else(|| panic!("no distance in {view}"))
+            .to_owned()
+    };
+    let started = answer(&mut front, "start two-body-eccentric");
+    assert_eq!(distance(&started), "body 2: 0.400000 au from body 1");
+    for seconds in [0, 10] {
+        roles
+            .run(Elapsed {
+                nanoseconds: seconds * 1_000 * MILLISECOND,
+            })
+            .unwrap();
+    }
+    let later = answer(&mut front, "look");
+    assert!(later.starts_with("date: day 9, 23:"), "{later}");
+    assert_ne!(distance(&later), distance(&started));
+}

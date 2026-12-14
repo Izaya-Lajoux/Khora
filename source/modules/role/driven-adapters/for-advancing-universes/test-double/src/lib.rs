@@ -5,7 +5,7 @@
 use role_driven_port_for_advancing_universes::{
     Advanced, ForAdvancingUniverses, Refusal, StartingUniverse, UnfitUniverse,
 };
-use shared_kernel::{Date, Revision};
+use shared_kernel::{Date, PersistentIdentifier, Revision};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// The requests that the universe received: `start`, or the date of each advance.
@@ -15,27 +15,35 @@ pub type Requests = Arc<Mutex<Vec<Option<Date>>>>;
 #[derive(Debug, Default)]
 pub struct ScriptedUniverse {
     reached: Option<Advanced>,
-    refusing: bool,
+    /// The refusal of each advance, when it is told to refuse.
+    refusing: Option<Refusal>,
+    /// The refusal of each start, when it is told to refuse.
+    unfit: Option<UnfitUniverse>,
     requests: Requests,
 }
 
 impl ForAdvancingUniverses for ScriptedUniverse {
-    /// Starts any universe asked, at date 0 of a unit of a second. It refuses none, where the
-    /// simulation refuses a universe that it cannot hold: no test of role may rest on a start.
+    /// Starts any universe asked, at date 0 of a unit of a second, in a root frame of identifier
+    /// 1, unless it is told to refuse a later start: a refused start leaves the earlier universe,
+    /// as the simulation does.
     fn start(&mut self, _universe: StartingUniverse) -> Result<Advanced, UnfitUniverse> {
         self.record(None);
+        if let (Some(unfit), Some(_)) = (self.unfit, self.reached) {
+            return Err(unfit);
+        }
         Ok(*self.reached.insert(Advanced {
             date: Date { units: 0 },
             revision: Revision { number: 0 },
             unit_nanoseconds: 1_000_000_000,
+            root_frame: PersistentIdentifier { number: 1 },
         }))
     }
 
     fn advance(&mut self, towards: Date) -> Result<Advanced, Refusal> {
         self.record(Some(towards));
         let reached = self.reached.as_mut().ok_or(Refusal::NoUniverse)?;
-        if self.refusing {
-            return Err(Refusal::NoUniverse);
+        if let Some(refusal) = self.refusing {
+            return Err(refusal);
         }
         // As the simulation does, a date at or before the date reached changes nothing, since the
         // timeline runs one way (TIMELINE-1).
@@ -48,12 +56,20 @@ impl ForAdvancingUniverses for ScriptedUniverse {
 }
 
 impl ScriptedUniverse {
-    /// A universe that refuses each advance, as one that never started would.
-    pub fn refusing() -> Self {
+    /// A universe that refuses each advance with `refusal`: `NoUniverse`, as one that never
+    /// started would, or `UnsafeStep`, as one whose bodies cannot take a step would.
+    pub fn refusing(refusal: Refusal) -> Self {
         Self {
-            refusing: true,
+            refusing: Some(refusal),
             ..Self::default()
         }
+    }
+
+    /// A universe that starts once, then refuses each later start with `unfit`.
+    #[must_use]
+    pub const fn then_unfit(mut self, unfit: UnfitUniverse) -> Self {
+        self.unfit = Some(unfit);
+        self
     }
 
     /// The requests received so far, shared so that the test reads them while the roles own

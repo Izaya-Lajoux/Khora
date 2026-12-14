@@ -19,6 +19,7 @@ fn advanced(committed: Committed) -> Advanced {
         date: committed.date,
         revision: committed.revision,
         unit_nanoseconds: committed.unit_nanoseconds,
+        root_frame: committed.root_frame,
     }
 }
 
@@ -28,14 +29,14 @@ const fn recipe(universe: StartingUniverse) -> Recipe {
         StartingUniverse::TwoBody {
             primary,
             secondary,
-            semi_major_axis,
-            eccentricity,
+            semi_major_axis_metres,
+            eccentricity_millionths,
             seed,
         } => Recipe::TwoBody {
             primary,
             secondary,
-            semi_major_axis,
-            eccentricity,
+            semi_major_axis_metres,
+            eccentricity_millionths,
             seed,
         },
     }

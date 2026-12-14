@@ -1,7 +1,7 @@
 //! The simulation, through its driving port for-inspecting-universes, with no session.
 
 use shared_kernel::{Date, MassParameter, PersistentIdentifier, Revision};
-use simulation_application::Simulation;
+use simulation_application::{Reader, Writer, simulation};
 use simulation_driving_port_for_evolving_universes::{ForEvolvingUniverses, Recipe};
 use simulation_driving_port_for_inspecting_universes::{
     Fields, ForInspectingUniverses, Refusal, Request, Unoffered, Window,
@@ -9,7 +9,7 @@ use simulation_driving_port_for_inspecting_universes::{
 
 /// The astronomical unit in metres, exact: IAU 2012 Resolution B2,
 /// <https://www.iau.org/static/resolutions/IAU2012_English.pdf>.
-const ASTRONOMICAL_UNIT: f64 = 149_597_870_700.0;
+const ASTRONOMICAL_UNIT: u64 = 149_597_870_700;
 
 /// The root frame of a universe of two bodies: the identifier after those of its bodies, 1 and 2.
 const ROOT: PersistentIdentifier = PersistentIdentifier { number: 3 };
@@ -22,20 +22,20 @@ fn sun_and_earth() -> [MassParameter; 2] {
 
 /// The Sun and the Earth on a circle of 1 au, with the seed of the fixtures: a step of 2¹³ s, and
 /// a sample every 8 steps, the largest power of two within the dynamical time, 5.0 × 10⁶ s, over
-/// 64.
-fn sun_earth() -> Simulation {
+/// 64. The writer, and one reader.
+fn sun_earth() -> (Writer, Reader) {
     let [primary, secondary] = sun_and_earth();
-    let mut simulation = Simulation::new();
-    simulation
+    let (mut writer, reader) = simulation();
+    writer
         .start(Recipe::TwoBody {
             primary,
             secondary,
-            semi_major_axis: ASTRONOMICAL_UNIT,
-            eccentricity: 0.0,
+            semi_major_axis_metres: ASTRONOMICAL_UNIT,
+            eccentricity_millionths: 0,
             seed: 137,
         })
         .unwrap();
-    simulation
+    (writer, reader)
 }
 
 fn asking(revision: u64, bodies: bool, trail: bool) -> Request {
@@ -55,9 +55,9 @@ fn asking(revision: u64, bodies: bool, trail: bool) -> Request {
 /// whose head holds the positions of the bodies, bit for bit.
 #[test]
 fn the_facts_of_the_last_revision_give_every_body_in_its_exact_position_and_the_trail() {
-    let mut simulation = sun_earth();
-    simulation.advance(Date { units: 86_400 }).unwrap();
-    let answer = simulation.inspect(asking(1, true, true)).unwrap();
+    let (mut writer, reader) = sun_earth();
+    writer.advance(Date { units: 86_400 }).unwrap();
+    let answer = reader.inspect(asking(1, true, true)).unwrap();
     assert_eq!(answer.revision(), Revision { number: 1 });
     assert_eq!(answer.scope(), ROOT);
     assert_eq!(answer.unit_nanoseconds(), 1_000_000_000);
@@ -105,11 +105,11 @@ fn the_facts_of_the_last_revision_give_every_body_in_its_exact_position_and_the_
 /// expired, naming revision 2.
 #[test]
 fn every_field_of_an_answer_is_read_at_its_revision() {
-    let mut simulation = sun_earth();
-    simulation.advance(Date { units: 86_400 }).unwrap();
-    let before = simulation.inspect(asking(1, false, true)).unwrap();
-    simulation.advance(Date { units: 2 * 86_400 }).unwrap();
-    let after = simulation.inspect(asking(1, false, true)).unwrap();
+    let (mut writer, reader) = sun_earth();
+    writer.advance(Date { units: 86_400 }).unwrap();
+    let before = reader.inspect(asking(1, false, true)).unwrap();
+    writer.advance(Date { units: 2 * 86_400 }).unwrap();
+    let after = reader.inspect(asking(1, false, true)).unwrap();
     assert_eq!(after, before);
     let (date, facts) = after.into_parts();
     assert_eq!(date, Date { units: 81_920 });
@@ -119,7 +119,7 @@ fn every_field_of_an_answer_is_read_at_its_revision() {
             .all(|row| row.revision <= Revision { number: 1 })
     );
     assert_eq!(
-        simulation.inspect(asking(1, true, false)),
+        reader.inspect(asking(1, true, false)),
         Err(Refusal::Expired(Window {
             oldest: Revision { number: 2 },
             date: Date { units: 21 * 8_192 },
@@ -129,9 +129,9 @@ fn every_field_of_an_answer_is_read_at_its_revision() {
 
 #[test]
 fn a_revision_not_yet_committed_is_refused_naming_the_newest() {
-    let simulation = sun_earth();
+    let (_writer, reader) = sun_earth();
     assert_eq!(
-        simulation.inspect(asking(1, false, true)),
+        reader.inspect(asking(1, false, true)),
         Err(Refusal::NotYetCommitted {
             newest: Revision { number: 0 }
         })
@@ -140,7 +140,7 @@ fn a_revision_not_yet_committed_is_refused_naming_the_newest() {
 
 #[test]
 fn a_scope_other_than_the_root_frame_is_refused_naming_it() {
-    let simulation = sun_earth();
+    let (_writer, reader) = sun_earth();
     // The Earth is a body, not a container.
     let request = Request::Facts {
         revision: Revision { number: 0 },
@@ -148,14 +148,14 @@ fn a_scope_other_than_the_root_frame_is_refused_naming_it() {
         fields: Fields::default(),
     };
     assert_eq!(
-        simulation.inspect(request),
+        reader.inspect(request),
         Err(Refusal::IncompatibleScope { root: ROOT })
     );
 }
 
 #[test]
 fn previews_causes_checkpoints_and_predicted_paths_are_not_yet_offered() {
-    let simulation = sun_earth();
+    let (_writer, reader) = sun_earth();
     let predicted_path = Request::Facts {
         revision: Revision { number: 0 },
         scope: ROOT,
@@ -171,7 +171,7 @@ fn previews_causes_checkpoints_and_predicted_paths_are_not_yet_offered() {
         (predicted_path, Unoffered::PredictedPath),
     ] {
         assert_eq!(
-            simulation.inspect(request),
+            reader.inspect(request),
             Err(Refusal::NotYetOffered(unoffered))
         );
     }
@@ -180,13 +180,13 @@ fn previews_causes_checkpoints_and_predicted_paths_are_not_yet_offered() {
 /// An empty universe answers no body, in its root frame, 1, and a trail of dates without bodies.
 #[test]
 fn an_empty_universe_answers_no_body_and_inspecting_before_any_start_is_refused() {
-    let mut simulation = Simulation::new();
+    let (mut writer, reader) = simulation();
     assert_eq!(
-        simulation.inspect(asking(0, true, true)),
+        reader.inspect(asking(0, true, true)),
         Err(Refusal::NoUniverse)
     );
-    simulation.start(Recipe::Empty).unwrap();
-    simulation.advance(Date { units: 10 }).unwrap();
+    writer.start(Recipe::Empty).unwrap();
+    writer.advance(Date { units: 10 }).unwrap();
     let request = Request::Facts {
         revision: Revision { number: 1 },
         scope: PersistentIdentifier { number: 1 },
@@ -196,7 +196,7 @@ fn an_empty_universe_answers_no_body_and_inspecting_before_any_start_is_refused(
             predicted_path: false,
         },
     };
-    let (date, facts) = simulation.inspect(request).unwrap().into_parts();
+    let (date, facts) = reader.inspect(request).unwrap().into_parts();
     assert_eq!(date, Date { units: 10 });
     assert_eq!(facts.bodies, Some(Vec::new()));
     let rows = facts.trail.unwrap().rows;

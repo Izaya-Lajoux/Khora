@@ -14,8 +14,10 @@ presentation-application.workspace = true
 presentation-driven-adapter-for-managing-sessions-role.workspace = true
 presentation-driven-adapter-for-observing-universes-role.workspace = true
 presentation-driving-adapter-for-playing-sessions-vulkan.workspace = true
+presentation-driving-port-for-playing-sessions.workspace = true
 role-application.workspace = true
 role-driven-adapter-for-advancing-universes-simulation.workspace = true
+role-driven-adapter-for-reading-universes-simulation.workspace = true
 role-driving-adapter-for-running-sessions-monotonic-clock.workspace = true
 simulation-application.workspace = true
 

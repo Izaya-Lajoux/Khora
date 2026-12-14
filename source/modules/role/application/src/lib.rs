@@ -1,26 +1,30 @@
-//! The roles: bind a player to a universe through a session, and run that session on the clock
-//! of the host.
+//! The roles: bind a player to a universe through a session, run that session on the clock of
+//! the host, and let the player observe the universe.
 
 use role_domain::{ClockFault, Pace, Reading, Session};
 use role_driven_port_for_advancing_universes::{
-    self as advancing, Advanced, ForAdvancingUniverses, StartingUniverse,
+    self as advancing, Advanced, ForAdvancingUniverses, StartingUniverse, UnfitUniverse,
 };
+use role_driven_port_for_reading_universes::{self as reading, Fields, ForReadingUniverses};
 use role_driving_port_for_managing_sessions::{self as managing, ForManagingSessions};
 use role_driving_port_for_observing_universes::{
-    self as observing, ForObservingUniverses, Observation,
+    self as observing, ForObservingUniverses, Observation, ObservedBody,
 };
 use role_driving_port_for_running_sessions::{
     self as running, Elapsed, ForRunningSessions, Progress,
 };
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-/// The roles of one player, on one universe at a time.
+/// The roles of one player, on one universe at a time, which they advance through `Universe` and
+/// read through `Reader`.
 ///
 /// The clock and the front ends call it from different threads, so it keeps its state behind
-/// one lock: one writer at a time (OWNERSHIP-1).
+/// one lock: one writer at a time (OWNERSHIP-1). An observation reads the universe under the same
+/// lock, so the revision that it reads is the one that the session reached.
 #[derive(Debug)]
-pub struct Roles<Universe> {
+pub struct Roles<Universe, Reader> {
     state: Mutex<State<Universe>>,
+    reader: Reader,
 }
 
 #[derive(Debug)]
@@ -29,13 +33,14 @@ struct State<Universe> {
     session: Option<(Session, Advanced)>,
 }
 
-impl<Universe> Roles<Universe> {
-    pub const fn new(universe: Universe) -> Self {
+impl<Universe, Reader> Roles<Universe, Reader> {
+    pub const fn new(universe: Universe, reader: Reader) -> Self {
         Self {
             state: Mutex::new(State {
                 universe,
                 session: None,
             }),
+            reader,
         }
     }
 
@@ -46,7 +51,7 @@ impl<Universe> Roles<Universe> {
     }
 }
 
-impl<Universe: ForAdvancingUniverses> ForRunningSessions for Roles<Universe> {
+impl<Universe: ForAdvancingUniverses, Reader> ForRunningSessions for Roles<Universe, Reader> {
     fn run(&self, elapsed: Elapsed) -> Result<Progress, running::Refusal> {
         let mut state = self.state();
         let State { universe, session } = &mut *state;
@@ -73,20 +78,50 @@ impl<Universe: ForAdvancingUniverses> ForRunningSessions for Roles<Universe> {
     }
 }
 
-impl<Universe: ForAdvancingUniverses> ForManagingSessions for Roles<Universe> {
+/// The universe that the roles ask for, in the terms of their driven port.
+const fn starting(universe: managing::StartingUniverse) -> StartingUniverse {
+    match universe {
+        managing::StartingUniverse::Empty => StartingUniverse::Empty,
+        managing::StartingUniverse::TwoBody {
+            primary,
+            secondary,
+            semi_major_axis_metres,
+            eccentricity_millionths,
+            seed,
+        } => StartingUniverse::TwoBody {
+            primary,
+            secondary,
+            semi_major_axis_metres,
+            eccentricity_millionths,
+            seed,
+        },
+    }
+}
+
+const fn unfit(unfit: UnfitUniverse) -> managing::UnfitUniverse {
+    match unfit {
+        UnfitUniverse::EccentricityOutsideTheEllipse => {
+            managing::UnfitUniverse::EccentricityOutsideTheEllipse
+        }
+        UnfitUniverse::SemiMajorAxisNotPositive => {
+            managing::UnfitUniverse::SemiMajorAxisNotPositive
+        }
+        UnfitUniverse::NoMassParameter => managing::UnfitUniverse::NoMassParameter,
+        UnfitUniverse::OrbitBeyondTheFrame => managing::UnfitUniverse::OrbitBeyondTheFrame,
+        UnfitUniverse::StepBelowTheUnit => managing::UnfitUniverse::StepBelowTheUnit,
+    }
+}
+
+impl<Universe: ForAdvancingUniverses, Reader> ForManagingSessions for Roles<Universe, Reader> {
     fn manage(&self, request: managing::Request) -> Result<managing::State, managing::Refusal> {
         let mut state = self.state();
         let State { universe, session } = &mut *state;
         let (session, reached) = match request {
-            managing::Request::Start(managing::StartingUniverse::Empty) => {
-                // The roles offer only the empty universe, which no universe refuses (START-1):
-                // the contract of for-advancing-universes, in the tests of configurator-batch,
-                // holds the simulation and its test double to it.
+            managing::Request::Start(asked) => {
+                // A universe refused leaves the earlier session, if any, as it was.
                 let started = universe
-                    .start(StartingUniverse::Empty)
-                    .unwrap_or_else(|unfit| {
-                        unreachable!("the empty universe was refused: {unfit:?}")
-                    });
+                    .start(starting(asked))
+                    .map_err(|refused| managing::Refusal::UnfitUniverse(unfit(refused)))?;
                 session.insert((
                     Session::new(started.date, started.unit_nanoseconds),
                     started,
@@ -131,19 +166,45 @@ fn current_session(
     session.as_mut().ok_or(managing::Refusal::NoSession)
 }
 
-impl<Universe> ForObservingUniverses for Roles<Universe> {
+/// A watcher perceives every body of the universe, in its root frame. Any refusal of the universe
+/// leaves the observation unanswered: the revision asked is the one that the session reached, in
+/// the frame that the start named, so none is expected.
+impl<Universe, Reader: ForReadingUniverses> ForObservingUniverses for Roles<Universe, Reader> {
     fn observe(&self) -> Result<Observation, observing::Refusal> {
         let state = self.state();
         let (session, reached) = state
             .session
             .as_ref()
             .ok_or(observing::Refusal::NoSession)?;
+        let (_, facts) = self
+            .reader
+            .read(reading::Request::Facts {
+                revision: reached.revision,
+                scope: reached.root_frame,
+                fields: Fields {
+                    bodies: true,
+                    ..Fields::default()
+                },
+            })
+            .map_err(|_refusal| observing::Refusal::Unanswered)?
+            .into_parts();
+        let bodies = facts
+            .bodies
+            .unwrap_or_default()
+            .into_iter()
+            .map(|body| ObservedBody {
+                identifier: body.identifier,
+                mass_parameter: body.mass_parameter,
+                position: body.position,
+            })
+            .collect();
         Ok(Observation {
             date: reached.date,
             revision: reached.revision,
             unit_nanoseconds: reached.unit_nanoseconds,
             paused: session.is_paused(),
             pace_nanoseconds_per_second: session.pace().nanoseconds_per_second,
+            bodies,
         })
     }
 }

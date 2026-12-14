@@ -33,13 +33,13 @@ are documented in the code of their packages.
 
 | Port | Request | Answer | Refusal or limit |
 | --- | --- | --- | --- |
-| `simulation`, `for-evolving-universes` | Start a universe from a recipe or from a checkpoint; advance towards a date under a work allowance; apply a dated intervention; refine a region | The date reached, the committed revision, its facts, the retired identities and the next bound on progress | A base revision that no longer holds, a recipe that the simulation cannot hold, a singular initial state, an invalid checkpoint, an unsafe step |
+| `simulation`, `for-evolving-universes` | Start a universe from a recipe or from a checkpoint, a recipe in exact numbers, with no position and no floating-point number but the mass parameter of each body, a binary32 that the shared kernel states exactly ([ADR 0038](../../decisions/0038-carry-the-mass-parameter-and-keep-g-in-the-presentation.md), CRITERION-UNIVERSE-8); advance towards a date under a work allowance; apply a dated intervention; refine a region | The date reached, the committed revision, its facts, the retired identities and the next bound on progress | A base revision that no longer holds, a recipe that the simulation cannot hold, a singular initial state, an invalid checkpoint, an unsafe step |
 | `simulation`, `for-inspecting-universes` | A revision with a scope and fields; or an intervention to preview; or a question about causes; or a request for a checkpoint. Offered so far: the facts of a revision in the root frame of the universe, for two fields, its bodies and their trail | Immutable facts, sealed with their revision, their date and their scope, every field read at that one revision: each body with its persistent identifier, its mass parameter, its exact position and its velocity in metres per second; the trail up to the revision, each row a date and the exact position and segment of each body, with the window that the simulation retains. Later: a preview, the bounded prediction tied to its revision; the causes that the simulation recorded; or a consistent checkpoint | An expired revision, named with the oldest retained: the trail retains a window of revisions, the bodies only the last one; a revision not yet committed, named with the newest; an incompatible scope, named with the root frame; a request not yet offered: a preview, causes, a checkpoint or the predicted path. Later: evidence too weak for the precision requested |
 | `simulation`, `for-evaluating-accelerations` | The positions and mass parameters of the sources, the targets and the date of the force | The accelerations of the targets and a numerical status | A lost device or an unsupported precision: the policy evaluates on the processor |
 | `role`, `for-running-sessions` | The elapsed monotonic time and the work allowance of the host | The date reached, the progress still owed, the pace achieved and the limit that bound it | A pause, an interrupted interval, a pace that the machine cannot hold |
-| `role`, `for-managing-sessions` | Start, load, save, pause, resume, set a pace, change role, end | The new state of the session with its first observation, or the progress of a save | An unknown or damaged save, a role that the universe does not offer, an ineligible living subject |
+| `role`, `for-managing-sessions` | Start, load, save, pause, resume, set a pace, change role, end | The new state of the session with its first observation, or the progress of a save | A universe that cannot start, with its reason; an unknown or damaged save, a role that the universe does not offer, an ineligible living subject |
 | `role`, `for-issuing-orders` | A request for a preview, or an order: the identity of the request, the session, the observed revision, the intended decision or intervention, an explicit target, parameters and preconditions | A preview tied to its revision; then a receipt: applied at a revision and a date, or refused with a reason | A changed role, a missing mandate, an invalid quantity, a retired target, a preview that no longer holds |
-| `role`, `for-observing-universes` | The session, the focus, the frame, the region, the interests, the known revision and a budget of detail | One permitted projection with its date and revision, the orders it offers with their targets, constraints and reasons, and a continuation when it is partial | Facts beyond the perception of the role |
+| `role`, `for-observing-universes` | The session, the focus, the frame, the region, the interests, the known revision and a budget of detail | One permitted projection with its date and revision, the bodies that it shows at their exact positions, which the presentation alone rounds for display, the orders it offers with their targets, constraints and reasons, and a continuation when it is partial | Facts beyond the perception of the role; a revision that the universe does not answer |
 | `role`, `for-advancing-universes` and `for-reading-universes` | As the two driving ports of `simulation`, in the terms of `role` | As the two driving ports of `simulation` | As the two driving ports of `simulation` |
 | `role`, `for-storing-saves` | Write one complete save file and put it in place by renaming it, or read a named save | The durable identifier of the save, or its verified contents | A missing, damaged or unsupported save, an incomplete write |
 | `presentation`, `for-playing-sessions` | Open a view, change the focus, edit a draft of an order, confirm a bound order | A view with text, spatial data, offered orders, constraints and feedback | An offer that expired: the view refreshes without substituting a target |
@@ -49,8 +49,12 @@ The values of a conversation belong to its port.
 A connector translates them where two meanings differ,
 and the shared kernel carries the seven types
 that the three modules of the product share.
-The two connectors of `role` reach the same simulation,
-and the three connectors of `presentation` reach the same role.
+The two connectors of `role` reach the same simulation:
+the connector of `for-advancing-universes` holds its one writer,
+and the connector of `for-reading-universes`
+a reader of the revisions that the writer publishes
+([ADR 0021](../../decisions/0021-publish-each-change-as-a-committed-revision-with-one-writer.md)).
+The three connectors of `presentation` reach the same role.
 
 ## Rules
 

@@ -20,6 +20,7 @@ use crate::reference_frame::Position;
 use shared_kernel::{Date, ExactPosition, PersistentIdentifier, Revision};
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
+use std::sync::Arc;
 
 /// The rows that the trail of a universe holds at most: 4 096 rows of two bodies take 4 096 ×
 /// (40 + 2 × 40) bytes, about 480 KiB, and keep at least 16 commits of `ROWS_PER_COMMIT` rows.
@@ -112,10 +113,14 @@ pub struct TrailReading<'trail> {
     pub rows: Vec<&'trail TrailRow>,
 }
 
-/// The ring of rows.
+/// The ring of rows, by commit: the rows of a commit never change once it is in the ring, so each
+/// commit is shared behind an `Arc`, and a copy of the trail, as a published revision holds one,
+/// copies one pointer per retained commit and no row.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Trail {
-    rows: VecDeque<TrailRow>,
+    commits: VecDeque<Arc<[TrailRow]>>,
+    /// The rows of every retained commit.
+    rows: usize,
     capacity: usize,
 }
 
@@ -127,38 +132,39 @@ impl Trail {
 
     /// The trail of `capacity` rows, which a test makes small.
     pub(crate) fn with_capacity(capacity: NonZeroUsize, first: TrailRow) -> Self {
-        let mut rows = VecDeque::with_capacity(capacity.min(CAPACITY).get());
-        rows.push_back(first);
         Self {
-            rows,
+            commits: VecDeque::from([Arc::from([first])]),
+            rows: 1,
             capacity: capacity.get(),
         }
     }
 
     /// The window: the oldest retained revision and the date of its first row.
     pub fn window(&self) -> Window {
-        let first = &self.rows[0];
+        let first = &self.commits[0][0];
         Window {
             oldest: first.revision,
             date: first.date,
         }
     }
 
-    /// Adds the rows of one commit, its head last, then drops the oldest revisions whole until
-    /// the ring holds at most its capacity. A commit of more rows than the capacity keeps its head
-    /// and as many of its last rows as fit.
+    /// Adds the rows of one commit, all of one revision, its head last, then drops the oldest
+    /// revisions whole until the ring holds at most its capacity. A commit of more rows than the
+    /// capacity keeps its head and as many of its last rows as fit. A commit of no row adds
+    /// nothing.
     pub fn commit(&mut self, rows: impl IntoIterator<Item = TrailRow>) {
-        self.rows.extend(rows);
-        while self.rows.len() > self.capacity {
-            let oldest = self.rows[0].revision;
-            if self.rows.iter().all(|row| row.revision == oldest) {
-                let excess = self.rows.len() - self.capacity;
-                self.rows.drain(..excess);
-                break;
-            }
-            while self.rows.front().is_some_and(|row| row.revision == oldest) {
-                self.rows.pop_front();
-            }
+        let mut rows: Vec<TrailRow> = rows.into_iter().collect();
+        if rows.is_empty() {
+            return;
+        }
+        rows.drain(..rows.len().saturating_sub(self.capacity));
+        self.rows += rows.len();
+        self.commits.push_back(Arc::from(rows));
+        // The commit just added fits alone, so the loop stops before it.
+        while self.rows > self.capacity
+            && let Some(oldest) = self.commits.pop_front()
+        {
+            self.rows -= oldest.len();
         }
     }
 
@@ -166,7 +172,9 @@ impl Trail {
     /// `revision`.
     pub fn read(&self, revision: Revision) -> Result<TrailReading<'_>, TrailError> {
         let window = self.window();
-        let newest = self.rows[self.rows.len() - 1].revision;
+        let newest = self.commits[self.commits.len() - 1]
+            .last()
+            .map_or(window.oldest, |head| head.revision);
         if revision > newest {
             return Err(TrailError::NotYetCommitted { newest });
         }
@@ -174,8 +182,9 @@ impl Trail {
             return Err(TrailError::Expired(window));
         }
         let rows: Vec<&TrailRow> = self
-            .rows
+            .commits
             .iter()
+            .flat_map(|commit| commit.iter())
             .take_while(|row| row.revision <= revision)
             .collect();
         Ok(TrailReading {
@@ -266,6 +275,27 @@ mod tests {
         trail.commit([row(3, 5)]);
         assert_eq!(trail.window().oldest, Revision { number: 2 });
         assert_eq!(trail.read(Revision { number: 3 }).unwrap().rows.len(), 2);
+    }
+
+    /// A copy of the trail, as a published revision holds one, shares the rows of every commit
+    /// that it retains with the original, and copies none: a commit to the original afterwards
+    /// leaves the copy as it was.
+    #[test]
+    fn a_copy_of_the_trail_shares_the_rows_of_its_commits() {
+        let mut trail = Trail::with_capacity(NonZeroUsize::new(4).unwrap(), row(0, 0));
+        trail.commit([row(1, 1), row(1, 2)]);
+        let copy = trail.clone();
+        assert!(
+            trail
+                .commits
+                .iter()
+                .zip(&copy.commits)
+                .all(|(original, copied)| Arc::ptr_eq(original, copied))
+        );
+        trail.commit([row(2, 3), row(2, 4)]);
+        assert_eq!(copy.window().oldest, Revision { number: 0 });
+        assert_eq!(copy.read(Revision { number: 1 }).unwrap().rows.len(), 3);
+        assert_eq!(trail.window().oldest, Revision { number: 1 });
     }
 
     /// The stride doubles until the samples of a commit and its head fit in `ROWS_PER_COMMIT`.

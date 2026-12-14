@@ -1,6 +1,6 @@
 //! What the roles require: a universe that starts and advances, in the terms of the roles.
 
-use shared_kernel::{Date, MassParameter, Revision};
+use shared_kernel::{Date, MassParameter, PersistentIdentifier, Revision};
 
 /// The universe to start (START-1).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,10 +11,10 @@ pub enum StartingUniverse {
         /// The body that the secondary orbits.
         primary: MassParameter,
         secondary: MassParameter,
-        /// The semi-major axis of the relative orbit, in metres.
-        semi_major_axis: f64,
-        /// In [0, 1).
-        eccentricity: f64,
+        /// The semi-major axis of the relative orbit, in whole metres.
+        semi_major_axis_metres: u64,
+        /// The eccentricity in millionths, below 1 000 000.
+        eccentricity_millionths: u32,
         /// The seed of the universe.
         seed: u64,
     },
@@ -28,14 +28,16 @@ pub struct Advanced {
     pub revision: Revision,
     /// The length of the unit of the dates, in nanoseconds.
     pub unit_nanoseconds: u64,
+    /// The container whose frame holds every body: the scope in which to read the universe.
+    pub root_frame: PersistentIdentifier,
 }
 
 /// Why a universe did not start; the earlier universe, if any, stays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnfitUniverse {
-    /// An eccentricity outside [0, 1): no ellipse.
+    /// An eccentricity of one or more: no ellipse.
     EccentricityOutsideTheEllipse,
-    /// A semi-major axis at or below zero, or not a number.
+    /// A semi-major axis of zero.
     SemiMajorAxisNotPositive,
     /// Two mass parameters of zero: nothing pulls.
     NoMassParameter,

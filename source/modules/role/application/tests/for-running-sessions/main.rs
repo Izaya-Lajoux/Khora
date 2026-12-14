@@ -3,11 +3,22 @@
 
 use role_application::Roles;
 use role_driven_adapter_for_advancing_universes_test_double::ScriptedUniverse;
+use role_driven_adapter_for_reading_universes_test_double::ScriptedFacts;
+use role_driven_port_for_advancing_universes as advancing;
 use role_driving_port_for_managing_sessions::{ForManagingSessions, Request, StartingUniverse};
 use role_driving_port_for_running_sessions::{Elapsed, ForRunningSessions, Refusal};
-use shared_kernel::Date;
+use shared_kernel::{Date, PersistentIdentifier};
 
 const SECOND: u64 = 1_000_000_000;
+
+/// A reader of the universe, which no request of this file asks.
+fn unread() -> ScriptedFacts {
+    ScriptedFacts::started(
+        PersistentIdentifier { number: 1 },
+        Date { units: 0 },
+        Vec::new(),
+    )
+}
 const DAY: i64 = 86_400;
 
 fn at(seconds: u64) -> Elapsed {
@@ -16,8 +27,8 @@ fn at(seconds: u64) -> Elapsed {
     }
 }
 
-fn started(universe: ScriptedUniverse) -> Roles<ScriptedUniverse> {
-    let roles = Roles::new(universe);
+fn started(universe: ScriptedUniverse) -> Roles<ScriptedUniverse, ScriptedFacts> {
+    let roles = Roles::new(universe, unread());
     roles
         .manage(Request::Start(StartingUniverse::Empty))
         .unwrap();
@@ -26,7 +37,7 @@ fn started(universe: ScriptedUniverse) -> Roles<ScriptedUniverse> {
 
 #[test]
 fn a_reading_before_any_session_is_refused() {
-    let roles = Roles::new(ScriptedUniverse::default());
+    let roles = Roles::new(ScriptedUniverse::default(), unread());
     assert_eq!(roles.run(at(1)), Err(Refusal::NoSession));
 }
 
@@ -64,7 +75,7 @@ fn a_paused_session_asks_nothing_of_the_universe() {
 
 #[test]
 fn a_refused_advance_keeps_the_date_reached_and_the_next_reading_asks_again() {
-    let universe = ScriptedUniverse::refusing();
+    let universe = ScriptedUniverse::refusing(advancing::Refusal::NoUniverse);
     let requests = universe.requests();
     let roles = started(universe);
     roles.run(at(0)).unwrap();
@@ -83,4 +94,22 @@ fn a_reading_that_goes_back_is_refused() {
     let roles = started(ScriptedUniverse::default());
     roles.run(at(2)).unwrap();
     assert_eq!(roles.run(at(1)), Err(Refusal::Backwards));
+}
+
+/// A step that the universe cannot take, such as a drift out of its frame: the reading is refused
+/// with it, the date reached stays, and the next reading asks again.
+#[test]
+fn a_step_that_the_universe_cannot_take_is_refused_and_the_date_reached_stays() {
+    let universe = ScriptedUniverse::refusing(advancing::Refusal::UnsafeStep);
+    let requests = universe.requests();
+    let roles = started(universe);
+    roles.run(at(0)).unwrap();
+    for seconds in [1, 2] {
+        assert_eq!(roles.run(at(seconds)), Err(Refusal::UnsafeStep));
+    }
+    assert_eq!(
+        roles.manage(Request::Pause).unwrap().date,
+        Date { units: 0 }
+    );
+    assert_eq!(requests.lock().unwrap().len(), 3);
 }
