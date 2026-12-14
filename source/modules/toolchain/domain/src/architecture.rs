@@ -959,6 +959,22 @@ mod tests {
         assert_eq!(broken, ["DEPENDENCY-9"]);
     }
 
+    /// CRITERION-GRAVITY-8 (a), the seeded fault: the domain of the simulation that depends on
+    /// the domain of the presentation, the package that holds G, would let a mass in kilograms
+    /// into the dynamics (GRAVITY-3, ADR 0038).
+    #[test]
+    fn criterion_gravity_8_a_simulation_that_depends_on_the_presentation_breaks_dependency_9() {
+        let broken = rules_broken(|packages| {
+            packages.push(package(
+                "source/modules/presentation/domain",
+                &[("shared-kernel", Normal)],
+                &[],
+            ));
+            add(packages, "simulation-domain", "presentation-domain", Normal);
+        });
+        assert_eq!(broken, ["DEPENDENCY-9"]);
+    }
+
     #[test]
     fn an_external_package_outside_the_closed_list_breaks_external_package_1() {
         let broken = rules_broken(|packages| {

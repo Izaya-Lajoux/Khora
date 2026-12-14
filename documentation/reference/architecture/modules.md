@@ -28,7 +28,7 @@ A dash marks a question that the list did not reach.
 | Views, focus, viewpoint, tracking frame, selection and drafts of orders | no | no | no | no | no | Module `presentation` |
 | Checks, fixes and builds of the repository | no | no | no | no | no | Module `toolchain` |
 | Evaluation of the dependency rules | no | no | no | no | no | Joins `toolchain`: it writes nothing of its own |
-| Date, duration, revision identifier, persistent identifier | no | no | no | yes | — | Shared kernel |
+| Date, duration, revision identifier, persistent identifier, mass parameter | no | no | no | yes | — | Shared kernel |
 | Vector algebra, spatial index | no | no | yes | — | — | Technical library or external package, chosen at first use |
 | Window and drawing through Vulkan | yes | — | — | — | — | Driving adapter `vulkan` |
 | Text exchanged on the standard streams | yes | — | — | — | — | Driving adapter `standard-streams` |
@@ -193,12 +193,12 @@ take one column each.
 | Form | Shared kernel: q4. | Driving adapter: q1. | Driving adapter: q1. | Driving adapter: q1. | Driven adapters: q1, whose driven actor is a module. | Driven adapter: q1. |
 | Subdomain | Core domain, shared by agreement. | No subdomain: infrastructure. | No subdomain: infrastructure. | No subdomain: infrastructure. | No subdomain: infrastructure. | No subdomain: infrastructure. |
 | Template node | `shared-kernel/` | `role/driving-adapters/for-running-sessions/monotonic-clock/` | `presentation/driving-adapters/for-playing-sessions/standard-streams/` | `presentation/driving-adapters/for-playing-sessions/vulkan/` | `<module>/driven-adapters/<driven-purpose>/<other-module>/` | `toolchain/driven-adapters/for-reading-workspaces/cargo/` |
-| Reason to change | The meaning of a date, a duration or a revision. | The clock of a platform. | The syntax of the requests or of the views. | The windowing system, or Vulkan. | A change of either port. | The output format of Cargo. |
+| Reason to change | The meaning of a date, a duration, a revision or a mass parameter. | The clock of a platform. | The syntax of the requests or of the views. | The windowing system, or Vulkan. | A change of either port. | The output format of Cargo. |
 | Writes | Nothing. | Nothing. | The standard output. | The window. | Nothing. | Nothing. |
 | Reads | Nothing. | The monotonic clock. | The standard input. | The events of the window. | The answers of the port called. | The manifests, through Cargo. |
 | Offers | Its types. | Nothing. | Nothing. | Nothing. | Its driven port. | `for-reading-workspaces`. |
 | Requires | Nothing. | `for-running-sessions`. | `for-playing-sessions`. | `for-playing-sessions`. | One driving port of another module. | Cargo. |
-| Invariants | Types only (DEPENDENCY-6). | The only source of elapsed time (CLOCK-1). | One view for each request. | The window holds the loop of the program. | No rule of either module. | The format version 1. |
+| Invariants | Types only (DEPENDENCY-6); a mass parameter is zero or a normal binary32 number greater than zero. | The only source of elapsed time (CLOCK-1). | One view for each request. | The window holds the loop of the program. | No rule of either module. | The format version 1. |
 | Test of orthogonality | — | Its port has a harness without it. | The batch configuration runs without a window. | Its port has a harness without it. | Each module passes its tests with a test double in place of the connector. | `toolchain` passes its tests with its test double. |
 | Open questions | — | — | — | Which text belongs in the window before Vulkan draws it? | — | — |
 | What would refute its form | A function that decides a domain rule. | A rule about the pace. | A rule about what a role allows. | A rule about what a role allows. | A rule of a module. | A rule of the architecture. |
@@ -214,14 +214,20 @@ take one column each.
 
 ## Shared kernel and libraries
 
-The shared kernel holds four types,
+The shared kernel holds five types,
 which the three modules of the product carry with one meaning:
 the date, as an epoch and an integer count
 of the unit that the universe declares;
 the duration; the revision identifier;
-and the persistent identifier of an entity.
+the persistent identifier of an entity;
+and the mass parameter of a body, in m³ s⁻²,
+zero or a normal binary32 number greater than zero
+([ADR 0038](../../decisions/0038-carry-the-mass-parameter-and-keep-g-in-the-presentation.md)).
 It holds no function that decides a domain rule
-(DEPENDENCY-6).
+(DEPENDENCY-6):
+the constructor of the mass parameter keeps the invariant
+that defines the type, as a value object does,
+and decides no rule of a module.
 
 Khôra has no technical library yet.
 Vector algebra and the spatial index are generic subdomains:
