@@ -62,6 +62,7 @@ the purposes of the ports and the technologies of the adapters.
 | entity | Thing that exists in the universe and has a state: a molecule, a cell, a person, a town, a star. | entité | Project |
 | persistent identifier | Identifier that names one entity for the whole history of a universe, whatever its storage. | identifiant persistant | Project |
 | body | Physical entity with a mass, a position and a velocity, in the sense of mechanics. | corps | Project |
+| mass parameter | Product GM of the Newtonian constant of gravitation and the mass of a body, in m³ s⁻²: the only form in which the simulation and the role carry a mass. | paramètre de masse | [IAU 2015 Resolution B3][iau-b3] |
 | organism | Living entity made of cells, such as a person, an animal or a plant. | organisme | Project |
 | container | Entity that holds bodies or other containers: a planetary system, a stellar system, the universe. | conteneur | Project |
 | reference frame | Origin and axes in which a container places its contents. | repère | Project |
@@ -321,6 +322,7 @@ The four levels of resolution have the following names.
 - [Meszaros, 2007, xUnit Test Patterns][meszaros]
 - [NASA systems engineering handbook, 5.3,
   product verification][nasa-verification]
+- [IAU 2015 Resolution B3, nominal conversion constants][iau-b3]
 
 [adr]: https://adr.github.io/
 [agama-tori]: https://arxiv.org/abs/2512.06512
@@ -348,6 +350,7 @@ The four levels of resolution have the following names.
 [fowler-test-double]: https://martinfowler.com/bliki/TestDouble.html
 [hero-wavelength]: https://cgg.mff.cuni.cz/~wilkie/Website/EGSR_14.html
 [hunt-thomas]: https://www.artima.com/articles/orthogonality-and-the-dry-principle
+[iau-b3]: https://www.iau.org/common/Uploaded%20files/IAUGA2015-Resolution-B3-recommended-nominal-conversion.pdf
 [iso-42010]: https://www.iso.org/standard/74393.html
 [jia-harman]: https://web.eecs.umich.edu/~weimerw/2020-481F/readings/mutation-testing.pdf
 [lakens]: https://pmc.ncbi.nlm.nih.gov/articles/PMC5502906

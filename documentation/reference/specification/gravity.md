@@ -9,17 +9,19 @@ The [notation](notation.md) page lists the symbols and constants.
 The reference model of gravity is Newton's law of universal gravitation
 between point masses.
 The acceleration of body i is the sum of the pulls
-of every other body j:
+of every other body j,
+where μ_j is the mass parameter of body j
+([notation](notation.md)):
 
 ```text
-d²r_i/dt² = Σ (j ≠ i)  G · m_j · (r_j − r_i) / |r_j − r_i|³
+d²r_i/dt² = Σ (j ≠ i)  μ_j · (r_j − r_i) / |r_j − r_i|³
 ```
 
 | Identifier | Rule | Example |
 | --- | --- | --- |
 | GRAVITY-1 | The reference model of gravity MUST sum the formula above over every pair of distinct bodies, with no smoothing of the force. | Two stars that pass close to each other feel the full pull of each other. |
 | GRAVITY-2 | Every computation of gravity MUST evaluate each source at the date of the force, including when different regions advance with different steps. | A planet pulls a moon from where the planet is at that date, not from where it was when its light left. |
-| GRAVITY-3 | The mass of a known body MUST be its mass parameter GM divided by the value of G that the simulation uses. | The mass of the Sun follows from (GM)☉, so its period around the barycentre does not depend on the uncertainty of G. |
+| GRAVITY-3 | The simulation MUST carry the mass of each body as its mass parameter; a mass in kilograms MUST appear only in the presentation, as the mass parameter divided by the value of G that the presentation states. | The Sun enters with (GM)☉, exact, so its orbit around the barycentre does not depend on the uncertainty of G; a view writes its mass in kilograms with the uncertainty of G. |
 | GRAVITY-4 | A smoothed force MAY apply to a weighted sample of an unresolved population, under a documented law, and MUST NOT apply to a body. | A sample of the dark halo can pass through a star without a singular pull, and a star cannot. |
 | GRAVITY-5 | The computation of a group of bodies inside an external field MUST account for the difference of the external acceleration across the group, not only for the acceleration of its centre. | A distant star pulls a planet and its moon almost equally, and the small difference decides whether the moon escapes. |
 
@@ -34,6 +36,12 @@ GRAVITY-3 follows the recommendation of the
 [IAU 2015 Resolution B3][iau-b3]:
 a publication that needs an SI mass expresses it as (GM) / G
 and states the value of G.
+The mass parameter of the Sun is exact by definition,
+while G carries a relative standard uncertainty of 2.2 × 10⁻⁵
+([notation](notation.md)),
+so G appears in no formula of the simulation.
+[ADR 0038](../../decisions/0038-carry-the-mass-parameter-and-keep-g-in-the-presentation.md)
+places G and both conversions in the domain of the presentation.
 
 ## Departures from reality
 
@@ -51,7 +59,7 @@ and states the value of G.
 
 | Case | Known result | Tolerance |
 | --- | --- | --- |
-| Two bodies | A closed ellipse, of period T = 2π √(a³ / (G (M + m))) ([Miller, University of Maryland, lecture 6][kepler]) | TOLERANCE-PERIOD |
+| Two bodies | A closed ellipse, of period T = 2π √(a³ / (μ₁ + μ₂)) ([Miller, University of Maryland, lecture 6][kepler]) | TOLERANCE-PERIOD |
 | The Sun and the Earth alone, 1 au apart | T = 365.256 35 days, from the formula above with (GM)☉ + (GM)⊕ | TOLERANCE-PERIOD |
 | Any isolated group of bodies | Total energy, total momentum and total angular momentum stay constant | TOLERANCE-ENERGY, TOLERANCE-MOMENTUM |
 | Three equal masses on the figure-eight | The three bodies chase each other around one eight-shaped curve, each back at its start after one period ([Chenciner and Montgomery, 2000][figure-eight]) | TOLERANCE-CHOREOGRAPHY |
@@ -83,7 +91,7 @@ and states the value of G.
 | TOLERANCE-CHOREOGRAPHY | 1 × 10⁻⁶ of the size of the group | The return of the figure-eight after one period |
 | TOLERANCE-AGGREGATE | 1 × 10⁻⁶, relative | The pull of a group replaced by one mass, for one recipient |
 
-The count of bodies and the total mass have no tolerance:
+The count of bodies and the total mass parameter have no tolerance:
 they stay equal, exactly.
 TOLERANCE-POSITION, on the [universe](universe.md) page,
 limits the error on any position.

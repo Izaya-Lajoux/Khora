@@ -1,11 +1,12 @@
 //! The bodies of a reference frame, in columns: ADR 0030, ADR 0031 and ROUNDING-1.
 //!
 //! Each column holds one attribute of every body: the key of its cell and its offsets, its
-//! velocity in binary64 and its mass in binary32, the 48 bytes of a body that ADR 0030 counts,
-//! with its persistent identifier, 8 bytes more, in a column of its own. The columns follow the
-//! sequence of the cell keys, and of the identifiers within one cell: a total order, so the same
-//! bodies give the same columns whatever the sequence in which they came (ADR 0028), and bodies
-//! near in space lie near in memory. The store stays private to its module (ADR 0023).
+//! velocity in binary64 and its mass parameter in binary32 (ADR 0038), the 48 bytes of a body
+//! that ADR 0030 counts, with its persistent identifier, 8 bytes more, in a column of its own.
+//! The columns follow the sequence of the cell keys, and of the identifiers within one cell: a
+//! total order, so the same bodies give the same columns whatever the sequence in which they came
+//! (ADR 0028), and bodies near in space lie near in memory. The store stays private to its
+//! module (ADR 0023).
 
 use crate::PersistentIdentifier;
 use crate::random::Update;
@@ -19,7 +20,7 @@ pub struct Body {
     pub position: Position,
     /// In metres per second, along the axes of the frame.
     pub velocity: [f64; 3],
-    /// In kilograms.
+    /// The mass parameter G m, in m³ s⁻²: ADR 0038 and GRAVITY-3.
     pub mass: f32,
 }
 

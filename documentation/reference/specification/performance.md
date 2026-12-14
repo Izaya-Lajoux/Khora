@@ -28,10 +28,11 @@ drawn from the model that the [galaxy](galaxy.md) page states
 for the first galaxy.
 
 The **spherical baseline** holds 2²¹ stars
-of one nominal solar mass each, (GM)☉ / G,
+of the nominal solar mass parameter (GM)☉ each,
 and a smooth dark halo of nine times their total mass.
 Both follow a Plummer model of scale length b = 300 pc,
-whose potential is Φ(r) = −G M / √(r² + b²)
+whose potential is Φ(r) = −μ / √(r² + b²),
+with μ the mass parameter of the model
 ([galpy, Plummer potential][galpy-plummer]).
 The positions and velocities of the stars follow
 the isotropic distribution of the total potential,
@@ -43,13 +44,13 @@ The circular speed at radius r in a Plummer model follows
 from its potential:
 
 ```text
-v_c(r)² = G M r² / (r² + b²)^(3/2)
+v_c(r)² = μ r² / (r² + b²)^(3/2)
 ```
 
-With M = 10 × 2²¹ nominal solar masses and b = 300 pc,
+With μ = 10 × 2²¹ (GM)☉ and b = 300 pc,
 v_c(b) is about 10.31 km s⁻¹,
 and T₀ = 2π b / v_c(b) is about 178.8 million years.
-The acceleration scale of the spherical baseline is g₀ = G M / b².
+The acceleration scale of the spherical baseline is g₀ = μ / b².
 
 ## Objectives
 

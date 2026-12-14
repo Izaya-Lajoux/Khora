@@ -11,12 +11,12 @@ as INTERACTION-1 requires.
 | Identifier | Rule | Example |
 | --- | --- | --- |
 | COLLISION-1 | Two bodies that touch MUST merge into one body. | A comet that reaches a planet becomes part of it. |
-| COLLISION-2 | A body MUST have a radius, derived from its mass and its density. | A denser planet of the same mass is smaller, and a comet must come closer to hit it. |
+| COLLISION-2 | A body MUST have a radius, given at its creation, either from its mass and its density by the presentation or as its nominal radius, and a merger MUST give the merged body the sum of the two volumes. | A denser planet of the same mass is smaller, and a comet must come closer to hit it; two equal bodies merge into one of about 1.26 times their radius. |
 | COLLISION-3 | The simulation MUST find the first contact along the computed path of the two bodies, including a fast passage and a tangent approach, and MUST bracket its date tightly enough that the participants, the sequence and the outcome match the reference computation. | A comet that would cross a planet between two steps still hits it. |
 | COLLISION-4 | The merged body MUST appear at the barycentre of the two bodies, at the date of contact. | The planet that swallows a comet moves slightly, at the moment of impact. |
-| COLLISION-5 | The mass of the merged body MUST equal the sum of the two masses, exactly. | No kilogram appears or disappears in a merger. |
+| COLLISION-5 | The mass parameter of the merged body MUST equal the sum of the two mass parameters, exactly. | No mass appears or disappears in a merger, and G takes no part in it. |
 | COLLISION-6 | The momentum of the merged body MUST equal the sum of the two momenta, within TOLERANCE-MOMENTUM. | The planet recoils by exactly what the comet brought. |
-| COLLISION-7 | The simulation MUST record the kinetic energy lost in the merger and the angular momentum of the relative motion as quantities of the merged body. | The energy balance of the universe accounts for every impact. |
+| COLLISION-7 | The simulation MUST record the kinetic energy lost in the merger and the angular momentum of the relative motion as quantities of the merged body, in the units weighted by mass parameters of the [notation](notation.md) page. | The energy balance of the universe accounts for every impact. |
 | COLLISION-8 | Where several contacts can happen in one interval, the simulation MUST settle the earliest first, and MUST settle their sequence before it commits the interval. | Of two comets heading for one planet, the first to arrive changes the path of the second. |
 
 ## Levels of resolution of collision

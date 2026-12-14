@@ -76,7 +76,7 @@ then changing the labels or the camera has created no new role.
 | INTERVENTION-2 | An impulse MUST change the velocity of its body once, after which gravity decides the motion, and the god role MUST NOT offer a chosen destination, a guaranteed impact or continuous steering. | The player times one push and watches whether the planet captures the comet. |
 | INTERVENTION-3 | Before confirmation, a preview MUST show the predicted path beside the unmodified path. Cancelling MUST leave the physical state untouched, and confirming MUST apply only the intervention. | The preview shows a capture, and the universe then computes what really happens. |
 | INTERVENTION-4 | An intervention MUST NOT give a body a controller, a prescribed path or laws of its own. | A nudged comet obeys gravity like every other body. |
-| INTERVENTION-5 | The simulation MUST record the energy and the momentum that each intervention adds to the universe. | The energy balance shows what the god put in. |
+| INTERVENTION-5 | The simulation MUST record the energy and the momentum that each intervention adds to the universe, in the units weighted by mass parameters of the [notation](notation.md) page. | The energy balance shows what the god put in. |
 
 ## Orders
 
