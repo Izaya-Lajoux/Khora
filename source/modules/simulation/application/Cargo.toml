@@ -13,6 +13,7 @@ allowed-external-packages = []
 shared-kernel.workspace = true
 simulation-domain.workspace = true
 simulation-driving-port-for-evolving-universes.workspace = true
+simulation-driving-port-for-inspecting-universes.workspace = true
 
 [lints]
 workspace = true

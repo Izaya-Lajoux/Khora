@@ -21,7 +21,10 @@ simulation-application.workspace = true
 
 [dev-dependencies]
 role-driven-adapter-for-advancing-universes-test-double.workspace = true
+role-driven-adapter-for-reading-universes-simulation.workspace = true
+role-driven-adapter-for-reading-universes-test-double.workspace = true
 role-driven-port-for-advancing-universes.workspace = true
+role-driven-port-for-reading-universes.workspace = true
 role-driving-port-for-running-sessions.workspace = true
 shared-kernel.workspace = true
 

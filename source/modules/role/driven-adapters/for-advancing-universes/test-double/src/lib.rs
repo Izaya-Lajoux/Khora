@@ -3,7 +3,7 @@
 //! to the same contract as the simulation.
 
 use role_driven_port_for_advancing_universes::{
-    Advanced, ForAdvancingUniverses, Refusal, StartingUniverse,
+    Advanced, ForAdvancingUniverses, Refusal, StartingUniverse, UnfitUniverse,
 };
 use shared_kernel::{Date, Revision};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -20,13 +20,15 @@ pub struct ScriptedUniverse {
 }
 
 impl ForAdvancingUniverses for ScriptedUniverse {
-    fn start(&mut self, _universe: StartingUniverse) -> Advanced {
+    /// Starts any universe asked, at date 0 of a unit of a second. It refuses none, where the
+    /// simulation refuses a universe that it cannot hold: no test of role may rest on a start.
+    fn start(&mut self, _universe: StartingUniverse) -> Result<Advanced, UnfitUniverse> {
         self.record(None);
-        *self.reached.insert(Advanced {
+        Ok(*self.reached.insert(Advanced {
             date: Date { units: 0 },
             revision: Revision { number: 0 },
             unit_nanoseconds: 1_000_000_000,
-        })
+        }))
     }
 
     fn advance(&mut self, towards: Date) -> Result<Advanced, Refusal> {

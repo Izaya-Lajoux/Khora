@@ -33,7 +33,7 @@ pub struct Committed {
     pub unit_nanoseconds: u64,
 }
 
-/// Why the simulation refused a recipe.
+/// Why the simulation refused a recipe; the earlier universe, if any, stays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnfitRecipe {
     /// An eccentricity outside [0, 1).
@@ -48,22 +48,22 @@ pub enum UnfitRecipe {
     StepBelowTheUnit,
 }
 
-/// Why the simulation refused a request.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Why the simulation refused to advance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
     /// No universe has started yet.
     NoUniverse,
-    /// A recipe that the simulation cannot start; the earlier universe, if any, stays.
-    UnfitRecipe(UnfitRecipe),
     /// A step that the simulation could not take, such as a drift that would carry a body out of
     /// its frame; the universe stays at its last committed revision.
     UnsafeStep,
 }
 
-/// Evolves one universe.
+/// Evolves one universe. Each request names in its type the refusals that it can meet, so that
+/// a connector translates each of them, and none that cannot occur.
 pub trait ForEvolvingUniverses {
-    /// Starts a universe from its recipe, in place of any earlier one.
-    fn start(&mut self, recipe: Recipe) -> Result<Committed, Refusal>;
+    /// Starts a universe from its recipe, in place of any earlier one. The empty universe is
+    /// never refused: it holds nothing that a recipe could get wrong (START-1).
+    fn start(&mut self, recipe: Recipe) -> Result<Committed, UnfitRecipe>;
 
     /// Advances the universe towards the date, and tells the date reached: the target, or the
     /// last date before it at which the universe holds a state, such as the end of its last whole

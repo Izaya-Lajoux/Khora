@@ -6,18 +6,36 @@
 
 use role_driven_adapter_for_advancing_universes_simulation::Simulation as Connector;
 use role_driven_adapter_for_advancing_universes_test_double::ScriptedUniverse;
-use role_driven_port_for_advancing_universes::{ForAdvancingUniverses, Refusal, StartingUniverse};
-use shared_kernel::{Date, Revision};
+use role_driven_port_for_advancing_universes::{
+    ForAdvancingUniverses, Refusal, StartingUniverse, UnfitUniverse,
+};
+use shared_kernel::{Date, MassParameter, Revision};
 use simulation_application::Simulation;
 
-/// The contract: no advance before a start; a later date is reached with one revision; a date at
-/// or before the date reached changes nothing, since the timeline runs one way (TIMELINE-1).
+/// The Sun and the Earth on an orbit of 1 au and eccentricity `eccentricity`: (GM)☉ and (GM)⊕ of
+/// IAU 2015 Resolution B3, <https://arxiv.org/abs/1510.07674>, and the astronomical unit of IAU
+/// 2012 Resolution B2, <https://www.iau.org/static/resolutions/IAU2012_English.pdf>.
+fn sun_earth(eccentricity: f64) -> StartingUniverse {
+    let [primary, secondary] =
+        [1.327_124_4e20, 3.986_004e14].map(|value| MassParameter::new(value).unwrap());
+    StartingUniverse::TwoBody {
+        primary,
+        secondary,
+        semi_major_axis: 149_597_870_700.0,
+        eccentricity,
+        seed: 137,
+    }
+}
+
+/// The contract: no advance before a start; the empty universe starts; a later date is reached
+/// with one revision; a date at or before the date reached changes nothing, since the timeline
+/// runs one way (TIMELINE-1); a universe of two bodies starts in its place, at its epoch.
 fn holds_the_contract(mut universe: impl ForAdvancingUniverses) {
     assert_eq!(
         universe.advance(Date { units: 1 }),
         Err(Refusal::NoUniverse)
     );
-    let started = universe.start(StartingUniverse::Empty);
+    let started = universe.start(StartingUniverse::Empty).unwrap();
     let date = |units: i64| Date {
         units: started.date.units + units,
     };
@@ -31,6 +49,11 @@ fn holds_the_contract(mut universe: impl ForAdvancingUniverses) {
         assert_eq!((kept.date, kept.revision), (date(10), revision(1)));
     }
     assert_eq!(universe.advance(date(11)).unwrap().revision, revision(2));
+    let two_body = universe.start(sun_earth(0.0)).unwrap();
+    assert_eq!(
+        (two_body.date, two_body.revision),
+        (Date { units: 0 }, Revision { number: 0 })
+    );
 }
 
 #[test]
@@ -41,4 +64,22 @@ fn the_simulation_holds_the_contract() {
 #[test]
 fn the_test_double_holds_the_contract() {
     holds_the_contract(ScriptedUniverse::default());
+}
+
+/// A universe that the simulation cannot hold is refused with its reason, and the earlier one
+/// stays; a universe of two bodies reaches the end of its last whole step, 10 steps of 2¹³ s in a
+/// day.
+#[test]
+fn the_simulation_refuses_a_universe_that_it_cannot_hold_and_keeps_the_earlier_one() {
+    let mut universe = Connector(Simulation::new());
+    universe.start(sun_earth(0.0)).unwrap();
+    assert_eq!(
+        universe.start(sun_earth(1.0)),
+        Err(UnfitUniverse::EccentricityOutsideTheEllipse)
+    );
+    let advanced = universe.advance(Date { units: 86_400 }).unwrap();
+    assert_eq!(
+        (advanced.date, advanced.revision),
+        (Date { units: 81_920 }, Revision { number: 1 })
+    );
 }
