@@ -1,0 +1,186 @@
+Profile: release (cargo test --release -p simulation-domain ladder -- --ignored --nocapture)
+Compiler: rustc 1.102.0-nightly (61893d563 2026-12-04)
+Processor: AMD Ryzen 9 9900X 12-Core Processor, 6 logical processors
+Date: 2026-12-14 11:01 UTC
+
+running 1 test
+test torus::meridional::tests::ladder has been running for over 60 seconds
+The envelope:
+e 0.05 | height 0.0 | measured e 0.050, z_max 0.000 | Ω_R 39.9603, Ω_z 100.5379, Ω_φ 27.4843 | drift 2.7e-15 | d 0.0319 at (5, -2) | box 16 tolerance 1e-7 | R 4/0 (3,0) z 0/0 (0,0) θ_R−u 3/0 (3,0) φ−θ_φ 4/0 (4,0) | residual 2.4e-9, 1.5e-8 | separable 3.3e-12 | phase 3.18e-4 degree, vertical - degree | energy 2.6e-8, grid 2.6e-8 | built in 0.2 s | holds
+e 0.05 | height 0.1 | measured e 0.050, z_max 0.105 | Ω_R 39.9231, Ω_z 97.8718, Ω_φ 27.4586 | drift 3.6e-11 | d 0.0970 at (5, -2) | box 32 tolerance 1e-7 | R 11/5 (3,4) z 15/11 (3,7) θ_R−u 7/2 (3,4) φ−θ_φ 8/2 (4,4) | residual 2.3e-8, 7.7e-8 | separable 8.6e-4 | phase 1.40e-3 degree, vertical 1.22e-2 degree | energy 1.4e-7, grid 1.4e-7 | built in 2.6 s | holds
+e 0.05 | height 0.3 | measured e 0.054, z_max 0.316 | Ω_R 39.6705, Ω_z 84.6669, Ω_φ 27.2827 | drift 3.2e-11 | d 0.2685 at (4, -2) | box 64 tolerance 1e-7 | R 21/12 (3,10) z 43/34 (4,17) θ_R−u 12/6 (3,6) φ−θ_φ 14/6 (4,8) | residual 8.2e-9, 8.5e-8 | separable 2.4e-3 | phase 7.33e-4 degree, vertical 1.66e-3 degree | energy 1.2e-7, grid 1.2e-7 | built in 7.3 s | holds
+e 0.05 | height 1.0 | measured e 0.078, z_max 1.081 | Ω_R 38.1761, Ω_z 54.9595, Ω_φ 26.2158 | drift 3.9e-8 | d 0.1207 at (3, -2) | box 96 tolerance 1e-7 | R 86/65 (4,32) z 202/178 (6,47) θ_R−u 46/33 (4,20) φ−θ_φ 50/35 (5,20) | residual 3.6e-9, 9.1e-8 | separable 6.7e-3 | phase 1.05e-3 degree, vertical 1.23e-3 degree | energy 1.2e-7, grid 1.2e-7 | built in 35.5 s | holds
+e 0.05 | height 2.0 | measured e 0.125, z_max 2.233 | Ω_R 35.7867, Ω_z 39.7918, Ω_φ 24.4956 | drift 2.7e-8 | d 0.2238 at (2, -2) | box 32 tolerance 1e-3 | R 10/3 (2,8) z 45/32 (2,25) θ_R−u 5/1 (2,4) φ−θ_φ 6/2 (2,4) | residual 1.5e-4, 8.6e-4 | separable 1.9e-2 | phase 2.16e1 degree, vertical 6.71e1 degree | energy 1.0e-3, grid 1.0e-3 | built in 133.9 s | fails at 1e-3
+e 0.10 | height 0.0 | measured e 0.100, z_max 0.000 | Ω_R 39.9247, Ω_z 100.4351, Ω_φ 27.4372 | drift 6.1e-15 | d 0.0312 at (5, -2) | box 16 tolerance 1e-7 | R 5/0 (4,0) z 0/0 (0,0) θ_R−u 3/0 (3,0) φ−θ_φ 5/0 (5,0) | residual 2.2e-9, 1.6e-8 | separable 1.0e-11 | phase 2.81e-4 degree, vertical - degree | energy 2.9e-8, grid 2.9e-8 | built in 0.2 s | holds
+e 0.10 | height 0.1 | measured e 0.101, z_max 0.109 | Ω_R 39.8839, Ω_z 97.6547, Ω_φ 27.4089 | drift 2.0e-11 | d 0.1031 at (5, -2) | box 32 tolerance 1e-7 | R 13/6 (4,4) z 21/17 (4,7) θ_R−u 9/3 (4,4) φ−θ_φ 10/3 (5,4) | residual 1.7e-8, 7.6e-8 | separable 1.8e-3 | phase 1.39e-3 degree, vertical 3.45e-3 degree | energy 1.3e-7, grid 1.3e-7 | built in 2.6 s | holds
+e 0.10 | height 0.3 | measured e 0.104, z_max 0.332 | Ω_R 39.6072, Ω_z 84.0637, Ω_φ 27.2162 | drift 1.2e-10 | d 0.2449 at (4, -2) | box 64 tolerance 1e-7 | R 28/18 (4,10) z 53/44 (5,17) θ_R−u 18/10 (4,8) φ−θ_φ 18/9 (5,8) | residual 8.8e-9, 9.7e-8 | separable 4.7e-3 | phase 1.21e-3 degree, vertical 7.69e-3 degree | energy 1.4e-7, grid 1.4e-7 | built in 7.8 s | holds
+e 0.10 | height 1.0 | measured e 0.129, z_max 1.142 | Ω_R 37.9849, Ω_z 54.2058, Ω_φ 26.0583 | drift 3.1e-9 | d 0.1459 at (3, -2) | box 64 tolerance 1e-5 | R 35/23 (4,16) z 109/92 (4,35) θ_R−u 17/10 (3,8) φ−θ_φ 19/11 (4,8) | residual 1.5e-6, 8.0e-6 | separable 1.2e-2 | phase 9.96e-2 degree, vertical 2.10e-1 degree | energy 1.5e-5, grid 1.4e-5 | built in 47.2 s | fails at 1e-5
+e 0.10 | height 2.0 | measured e 0.179, z_max 2.361 | Ω_R 35.4159, Ω_z 39.1228, Ω_φ 24.2103 | drift 2.2e-8 | d 0.2093 at (2, -2) | box 32 tolerance 1e-3 | R 11/4 (2,8) z 57/45 (2,25) θ_R−u 5/1 (2,4) φ−θ_φ 7/2 (3,4) | residual 2.6e-4, 9.3e-4 | separable 2.9e-2 | phase 1.58e1 degree, vertical 4.71e1 degree | energy 1.1e-3, grid 1.1e-3 | built in 93.9 s | fails at 1e-3
+e 0.20 | height 0.0 | measured e 0.200, z_max 0.000 | Ω_R 39.7810, Ω_z 100.0179, Ω_φ 27.2487 | drift 2.1e-15 | d 0.0284 at (5, -2) | box 16 tolerance 1e-7 | R 6/0 (5,0) z 0/0 (0,0) θ_R−u 4/0 (4,0) φ−θ_φ 6/0 (6,0) | residual 6.1e-9, 5.9e-8 | separable 6.2e-12 | phase 2.34e-3 degree, vertical - degree | energy 1.3e-7, grid 1.3e-7 | built in 0.2 s | holds
+e 0.20 | height 0.1 | measured e 0.201, z_max 0.120 | Ω_R 39.7318, Ω_z 96.9922, Ω_φ 27.2147 | drift 5.6e-11 | d 0.1177 at (5, -2) | box 32 tolerance 1e-7 | R 18/9 (6,4) z 27/23 (5,7) θ_R−u 14/7 (5,4) φ−θ_φ 15/6 (7,4) | residual 1.9e-8, 8.7e-8 | separable 3.8e-3 | phase 2.29e-3 degree, vertical 1.52e-2 degree | energy 1.7e-7, grid 1.7e-7 | built in 2.6 s | holds
+e 0.20 | height 0.3 | measured e 0.205, z_max 0.367 | Ω_R 39.3999, Ω_z 82.6265, Ω_φ 26.9838 | drift 7.8e-10 | d 0.1943 at (4, -2) | box 64 tolerance 1e-7 | R 42/29 (6,12) z 79/70 (6,17) θ_R−u 26/17 (5,8) φ−θ_φ 28/17 (7,8) | residual 8.3e-9, 9.7e-8 | separable 1.0e-2 | phase 2.04e-3 degree, vertical 3.88e-3 degree | energy 1.9e-7, grid 2.1e-7 | built in 9.2 s | holds
+e 0.20 | height 1.0 | measured e 0.233, z_max 1.277 | Ω_R 37.4862, Ω_z 52.5275, Ω_φ 25.6220 | drift 8.9e-9 | d 0.1975 at (3, -2) | box 64 tolerance 1e-5 | R 53/40 (4,18) z 150/136 (6,37) θ_R−u 24/16 (4,10) φ−θ_φ 26/16 (5,10) | residual 8.9e-7, 8.3e-6 | separable 2.2e-2 | phase 1.79e-1 degree, vertical 3.21e-1 degree | energy 1.1e-5, grid 1.1e-5 | built in 65.2 s | fails at 1e-5
+e 0.20 | height 2.0 | measured e 0.286, z_max 2.642 | Ω_R 34.5099, Ω_z 37.6125, Ω_φ 23.4887 | drift 3.6e-8 | d 0.1798 at (2, -2) | box 32 tolerance 1e-3 | R 13/6 (2,8) z 68/59 (3,27) θ_R−u 7/3 (2,4) φ−θ_φ 11/5 (4,4) | residual 2.8e-4, 8.9e-4 | separable 5.0e-2 | phase 2.94e1 degree, vertical 4.86e1 degree | energy 1.7e-3, grid 1.7e-3 | built in 74.1 s | fails at 1e-3
+e 0.30 | height 0.0 | measured e 0.300, z_max 0.000 | Ω_R 39.5366, Ω_z 99.3023, Ω_φ 26.9346 | drift 3.8e-15 | d 0.0233 at (5, -2) | box 16 tolerance 1e-7 | R 7/0 (6,0) z 0/0 (0,0) θ_R−u 5/0 (5,0) φ−θ_φ 8/0 (8,0) | residual 4.3e-9, 4.7e-8 | separable 5.6e-12 | phase 2.27e-3 degree, vertical - degree | energy 1.0e-7, grid 1.0e-7 | built in 0.2 s | holds
+e 0.30 | height 0.1 | measured e 0.301, z_max 0.131 | Ω_R 39.4774, Ω_z 96.0102, Ω_φ 26.8939 | drift 9.8e-10 | d 0.1359 at (5, -2) | box 32 tolerance 1e-7 | R 28/17 (7,6) z 45/40 (7,9) θ_R−u 19/11 (6,4) φ−θ_φ 21/11 (8,4) | residual 4.7e-9, 4.3e-8 | separable 6.1e-3 | phase 1.45e-3 degree, vertical 4.03e-3 degree | energy 1.1e-7, grid 1.1e-7 | built in 2.2 s | holds
+e 0.30 | height 0.3 | measured e 0.305, z_max 0.405 | Ω_R 39.0795, Ω_z 80.8870, Ω_φ 26.6183 | drift 1.1e-8 | d 0.1396 at (4, -2) | box 64 tolerance 1e-7 | R 57/43 (7,12) z 113/103 (8,19) θ_R−u 34/24 (6,8) φ−θ_φ 40/27 (9,8) | residual 1.2e-8, 9.0e-8 | separable 1.6e-2 | phase 1.52e-3 degree, vertical 6.66e-3 degree | energy 1.6e-7, grid 1.6e-7 | built in 10.2 s | holds
+e 0.30 | height 1.0 | measured e 0.335, z_max 1.429 | Ω_R 36.8184, Ω_z 50.6105, Ω_φ 25.0181 | drift 1.1e-8 | d 0.2508 at (3, -2) | box 64 tolerance 1e-5 | R 70/56 (5,20) z 220/201 (28,41) θ_R−u 29/20 (4,10) φ−θ_φ 33/21 (7,10) | residual 1.4e-6, 8.6e-6 | separable 3.5e-2 | phase 1.92e-1 degree, vertical 2.66e-1 degree | energy 1.7e-5, grid 1.6e-5 | built in 229.9 s | fails at 1e-5
+e 0.30 | height 2.0 | measured e 0.392, z_max 2.954 | Ω_R 33.3560, Ω_z 35.8649, Ω_φ 22.5507 | drift 6.5e-9 | d 0.1504 at (2, -2) | box 32 tolerance 1e-3 | R 19/11 (3,8) z 91/79 (4,27) θ_R−u 10/6 (3,4) φ−θ_φ 14/7 (5,4) | residual 1.6e-4, 8.9e-4 | separable 7.2e-2 | phase 2.93e1 degree, vertical 5.06e1 degree | energy 1.7e-3, grid 1.7e-3 | built in 146.0 s | fails at 1e-3
+e 0.50 | height 0.0 | measured e 0.500, z_max 0.000 | Ω_R 38.7180, Ω_z 96.8639, Ω_φ 25.9405 | drift 4.6e-14 | d 0.0036 at (5, -2) | box 16 tolerance 1e-7 | R 9/0 (8,0) z 0/0 (0,0) θ_R−u 7/0 (7,0) φ−θ_φ 11/0 (11,0) | residual 4.0e-9, 8.3e-8 | separable 2.2e-11 | phase 1.60e-3 degree, vertical - degree | energy 1.4e-7, grid 1.3e-7 | built in 0.2 s | holds
+e 0.50 | height 0.1 | measured e 0.501, z_max 0.155 | Ω_R 38.6328, Ω_z 92.9827, Ω_φ 25.8827 | drift 1.9e-10 | d 0.1863 at (5, -2) | box 32 tolerance 1e-7 | R 40/27 (9,6) z 70/65 (11,9) θ_R−u 28/18 (8,4) φ−θ_φ 36/22 (12,4) | residual 1.1e-8, 5.2e-8 | separable 1.2e-2 | phase 1.52e-3 degree, vertical 6.91e-3 degree | energy 1.3e-7, grid 1.3e-7 | built in 2.1 s | holds
+e 0.50 | height 0.3 | measured e 0.506, z_max 0.473 | Ω_R 38.0633, Ω_z 76.7766, Ω_φ 25.4935 | drift 5.0e-4 | d 0.0341 at (4, -2) | box 96 tolerance 1e-5 | R 127/110 (20,14) z 361/354 (33,27) θ_R−u 68/57 (20,10) φ−θ_φ 69/57 (20,10) | residual 8.8e-7, 4.5e-6 | separable 4.4e-2 | phase 3.78e-1 degree, vertical 1.10e0 degree | energy 1.0e-5, grid 1.0e-5 | built in 50.2 s | fails at 1e-5
+e 0.50 | height 1.0 | measured e 0.539, z_max 1.807 | Ω_R 34.8624, Ω_z 45.9081, Ω_φ 23.2603 | drift 4.0e-9 | d 0.3663 at (3, -2) | box 32 tolerance 1e-3 | R 15/8 (3,6) z 72/65 (5,21) θ_R−u 7/3 (3,2) φ−θ_φ 12/5 (6,2) | residual 2.3e-4, 8.6e-4 | separable 6.8e-2 | phase 2.09e1 degree, vertical 3.29e1 degree | energy 1.8e-3, grid 1.8e-3 | built in 83.7 s | fails at 1e-3
+e 0.50 | height 2.0 | measured e 0.603, z_max 3.551 | Ω_R 30.0416, Ω_z 31.5156, Ω_φ 19.8933 | drift 4.6e-5 | d 0.0981 at (2, -2) | box 64 tolerance 1e-3 | R 65/55 (8,16) z 422/407 (18,47) θ_R−u 28/23 (7,8) φ−θ_φ 42/33 (7,10) | residual 1.2e-4, 6.5e-4 | separable 1.2e-1 | phase 7.00e1 degree, vertical 9.66e1 degree | energy 1.8e-3, grid 1.9e-3 | built in 148.2 s | fails at 1e-3
+e 0.70 | height 0.0 | measured e 0.700, z_max 0.000 | Ω_R 37.4169, Ω_z 93.0253, Ω_φ 24.5255 | drift 9.6e-14 | d 0.0276 at (5, -2) | box 16 tolerance 1e-7 | R 12/0 (11,0) z 0/0 (0,0) θ_R−u 9/0 (9,0) φ−θ_φ 15/0 (15,0) | residual 1.7e-9, 8.6e-8 | separable 4.2e-9 | phase 2.31e-2 degree, vertical - degree | energy 2.7e-7, grid 2.7e-7 | built in 0.2 s | holds
+e 0.70 | height 0.1 | measured e 0.701, z_max 0.185 | Ω_R 37.2909, Ω_z 88.3137, Ω_φ 24.4405 | drift 1.2e-9 | d 0.2635 at (5, -2) | box 64 tolerance 1e-7 | R 87/70 (21,8) z 155/149 (24,11) θ_R−u 57/43 (20,8) φ−θ_φ 81/61 (21,8) | residual 4.4e-9, 4.5e-8 | separable 2.2e-2 | phase 1.24e-2 degree, vertical 2.57e-2 degree | energy 1.4e-7, grid 1.5e-7 | built in 7.0 s | holds
+e 0.70 | height 0.3 | measured e 0.706, z_max 0.669 | Ω_R 36.4371, Ω_z 69.5624, Ω_φ 23.8613 | drift 7.6e-8 | d 0.1818 at (4, -2) | box 64 tolerance 1e-5 | R 125/109 (24,14) z 361/350 (31,25) θ_R−u 63/52 (24,12) φ−θ_φ 87/71 (24,12) | residual 8.8e-7, 7.0e-6 | separable 5.7e-2 | phase 2.34e-1 degree, vertical 6.79e-1 degree | energy 1.8e-5, grid 1.9e-5 | built in 71.2 s | fails at 1e-5
+e 0.70 | height 1.0 | measured e 0.741, z_max 2.274 | Ω_R 31.3717, Ω_z 39.2151, Ω_φ 20.3542 | drift 3.0e-5 | d 0.5000 at (3, -2) | no torus: Stalled at 1e-7, Stalled at 1e-5, Stalled at 1e-3 | separable 2.2e0 at box 96 | refused in 400.6 s | fails
+e 0.70 | height 2.0 | measured e 0.794, z_max 8.204 | Ω_R 23.8974, Ω_z 22.0285, Ω_φ 15.2297 | drift 7.4e-6 | d 0.1564 at (2, -2) | no torus: TooManyHarmonics at 1e-7, TooManyHarmonics at 1e-5, TooManyHarmonics at 1e-3 | separable 3.6e-1 at box 96 | refused in 174.9 s | fails
+e 0.90 | height 0.0 | measured e 0.900, z_max 0.000 | Ω_R 35.6414, Ω_z 89.1036, Ω_φ 22.4928 | drift 2.8e-12 | d 0.0000 at (5, -2) | box 32 tolerance 1e-7 | R 16/0 (15,0) z 0/0 (0,0) θ_R−u 13/0 (13,0) φ−θ_φ 26/0 (26,0) | residual 1.1e-9, 4.7e-8 | separable 5.6e-10 | phase 3.00e-2 degree, vertical - degree | energy 7.3e-8, grid 7.5e-8 | built in 0.7 s | holds
+e 0.90 | height 0.1 | measured e 0.901, z_max 0.327 | Ω_R 35.2310, Ω_z 79.2698, Ω_φ 22.2098 | drift 1.4e-7 | d 0.5000 at (5, -2) | no torus: Stalled at 1e-7, TooManyHarmonics at 1e-5, Stalled at 1e-3 | separable 3.1e23 at box 96 | refused in 444.1 s | fails
+e 0.90 | height 0.3 | measured e 0.910, z_max 8.501 | Ω_R 32.3119, Ω_z 42.2399, Ω_φ 19.9272 | drift 9.3e-2 | d 0.3855 at (3, -2) | no torus: Irregular at 1e-7, Irregular at 1e-5, Irregular at 1e-3 | separable 6.5e0 at box 96 | refused in 0.0 s | fails
+e 0.90 | height 1.0 | measured e 0.951, z_max 15.022 | Ω_R 17.7952, Ω_z 16.9765, Ω_φ 10.5496 | drift 1.9e-1 | d 0.0920 at (2, -2) | no torus: Irregular at 1e-7, Irregular at 1e-5, Irregular at 1e-3 | separable 3.9e0 at box 96 | refused in 0.0 s | fails
+e 0.90 | height 2.0 | measured e 0.975, z_max 41.407 | Ω_R 8.0163, Ω_z 6.2339, Ω_φ 4.5927 | drift 5.5e-2 | d 0.1106 at (3, -4) | no torus: Irregular at 1e-7, Irregular at 1e-5, Irregular at 1e-3 | separable 6.2e1 at box 96 | refused in 0.0 s | fails
+
+The vertical angle, terms/cross terms per series at 1e-7:
+e 0.05 | height 0.0 | planar: no vertical angle
+e 0.05 | height 0.1 | box 32 | uniform w: R 8/2 (3,4) z 14/10 (3,7) θ_R−u 6/2 (3,2) φ−θ_φ 7/1 (4,4) total 35/15 | local ψ: R 12/5 (3,6) z 23/17 (3,11) θ_R−u 9/3 (3,6) φ−θ_φ 11/4 (4,6) w−ψ 38/28 (4,12) total 93/57 | least ∂ψ/∂w 0.95
+e 0.05 | height 0.3 | box 64 | uniform w: R 19/10 (3,10) z 36/28 (4,15) θ_R−u 12/6 (3,6) φ−θ_φ 11/4 (4,6) total 78/48 | local ψ: R 27/16 (3,14) z 45/35 (3,19) θ_R−u 22/12 (3,14) φ−θ_φ 26/15 (4,14) w−ψ 69/53 (4,24) total 189/131 | least ∂ψ/∂w 0.77
+e 0.05 | height 1.0 | box 96 | uniform w: R 75/55 (4,30) z 175/151 (5,47) θ_R−u 39/27 (4,18) φ−θ_φ 43/29 (5,18) total 332/262 | local ψ: R 91/69 (4,34) z 116/96 (4,39) θ_R−u 80/60 (4,32) φ−θ_φ 96/74 (5,34) w−ψ 169/142 (6,44) total 552/441 | least ∂ψ/∂w 0.46
+e 0.05 | height 2.0 | box 32 | uniform w: R - z - θ_R−u 94/76 (19,28) φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.33
+e 0.10 | height 0.0 | planar: no vertical angle
+e 0.10 | height 0.1 | box 32 | uniform w: R 12/5 (4,4) z 19/15 (4,7) θ_R−u 8/2 (4,4) φ−θ_φ 10/3 (5,4) total 49/25 | local ψ: R 14/6 (4,6) z 32/26 (3,11) θ_R−u 11/4 (4,6) φ−θ_φ 14/6 (5,6) w−ψ - total - | least ∂ψ/∂w 0.95
+e 0.10 | height 0.3 | box 64 | uniform w: R 24/14 (4,10) z 46/38 (4,15) θ_R−u 16/9 (4,6) φ−θ_φ 16/8 (5,6) total 102/69 | local ψ: R 34/21 (4,16) z 58/47 (4,21) θ_R−u 30/19 (4,14) φ−θ_φ 37/25 (5,14) w−ψ 90/73 (6,24) total 249/185 | least ∂ψ/∂w 0.75
+e 0.10 | height 1.0 | box 64 | uniform w: R 98/77 (5,30) z - θ_R−u 48/35 (4,18) φ−θ_φ 53/38 (6,18) total - | local ψ: R 122/98 (5,36) z 149/128 (5,41) θ_R−u 104/83 (5,34) φ−θ_φ 126/103 (6,34) w−ψ 215/187 (7,44) total 716/599 | least ∂ψ/∂w 0.44
+e 0.10 | height 2.0 | box 32 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.32
+e 0.20 | height 0.0 | planar: no vertical angle
+e 0.20 | height 0.1 | box 32 | uniform w: R 17/9 (5,4) z 24/20 (5,7) θ_R−u 12/6 (5,4) φ−θ_φ 14/6 (6,4) total 67/41 | local ψ: R 22/12 (5,8) z 45/39 (6,11) θ_R−u 16/9 (5,6) φ−θ_φ 21/11 (7,6) w−ψ - total - | least ∂ψ/∂w 0.94
+e 0.20 | height 0.3 | box 64 | uniform w: R 36/25 (5,10) z 70/61 (6,17) θ_R−u 23/15 (5,8) φ−θ_φ 24/13 (7,8) total 153/114 | local ψ: R 54/39 (6,16) z 86/75 (6,21) θ_R−u 48/36 (6,14) φ−θ_φ 56/42 (7,14) w−ψ 132/113 (8,26) total 376/305 | least ∂ψ/∂w 0.72
+e 0.20 | height 1.0 | box 64 | uniform w: R 145/125 (6,34) z - θ_R−u 72/58 (6,20) φ−θ_φ 79/63 (7,20) total - | local ψ: R 161/137 (6,38) z 208/188 (7,43) θ_R−u 144/121 (6,36) φ−θ_φ 168/144 (7,38) w−ψ - total - | least ∂ψ/∂w 0.42
+e 0.20 | height 2.0 | box 32 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.30
+e 0.30 | height 0.0 | planar: no vertical angle
+e 0.30 | height 0.1 | box 32 | uniform w: R 21/12 (6,4) z 37/33 (7,7) θ_R−u 16/9 (6,4) φ−θ_φ 18/8 (8,4) total 92/62 | local ψ: R 34/23 (6,8) z 60/55 (7,11) θ_R−u 28/19 (6,6) φ−θ_φ 32/21 (8,8) w−ψ - total - | least ∂ψ/∂w 0.92
+e 0.30 | height 0.3 | box 64 | uniform w: R 51/38 (6,12) z 102/92 (8,19) θ_R−u 30/20 (6,8) φ−θ_φ 35/23 (8,8) total 218/173 | local ψ: R 78/62 (7,18) z 114/103 (8,23) θ_R−u 81/68 (8,16) φ−θ_φ 80/64 (8,16) w−ψ 187/165 (12,28) total 540/462 | least ∂ψ/∂w 0.69
+e 0.30 | height 1.0 | box 64 | uniform w: R 206/181 (12,38) z - θ_R−u 98/84 (12,22) φ−θ_φ 105/88 (12,22) total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.39
+e 0.30 | height 2.0 | box 32 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.29
+e 0.50 | height 0.0 | planar: no vertical angle
+e 0.50 | height 0.1 | box 32 | uniform w: R 32/20 (8,6) z 54/49 (10,9) θ_R−u 22/13 (7,4) φ−θ_φ 28/15 (11,4) total 136/97 | local ψ: R 58/44 (9,10) z - θ_R−u 50/38 (9,8) φ−θ_φ 54/40 (11,8) w−ψ - total - | least ∂ψ/∂w 0.89
+e 0.50 | height 0.3 | box 96 | uniform w: R 285/261 (32,24) z - θ_R−u 158/142 (28,16) φ−θ_φ 164/147 (28,16) total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.27
+e 0.50 | height 1.0 | box 32 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.34
+e 0.50 | height 2.0 | box 64 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.14
+e 0.70 | height 0.0 | planar: no vertical angle
+e 0.70 | height 0.1 | box 64 | uniform w: R 54/39 (13,6) z 108/103 (20,9) θ_R−u 38/27 (14,6) φ−θ_φ 55/38 (15,6) total 255/207 | local ψ: R 124/107 (22,12) z 203/196 (22,17) θ_R−u 124/109 (24,12) φ−θ_φ 130/111 (22,12) w−ψ - total - | least ∂ψ/∂w 0.84
+e 0.70 | height 0.3 | box 64 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.50
+e 0.70 | height 1.0 | box 96 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w -0.80
+e 0.70 | height 2.0 | box 96 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w 0.14
+e 0.90 | height 0.0 | planar: no vertical angle
+e 0.90 | height 0.1 | box 96 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w -62687833062935195811840.00
+e 0.90 | height 0.3 | box 96 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w -1669.75
+e 0.90 | height 1.0 | box 96 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w -587.04
+e 0.90 | height 2.0 | box 96 | uniform w: R - z - θ_R−u - φ−θ_φ - total - | local ψ: R - z - θ_R−u - φ−θ_φ - w−ψ - total - | least ∂ψ/∂w -331.20
+
+The distance to the nearest resonance against the verdict:
+d 0.0000 | e 0.90 | height 0.0 | holds, phase 3.00e-2, vertical -
+d 0.0036 | e 0.50 | height 0.0 | holds, phase 1.60e-3, vertical -
+d 0.0233 | e 0.30 | height 0.0 | holds, phase 2.27e-3, vertical -
+d 0.0276 | e 0.70 | height 0.0 | holds, phase 2.31e-2, vertical -
+d 0.0284 | e 0.20 | height 0.0 | holds, phase 2.34e-3, vertical -
+d 0.0312 | e 0.10 | height 0.0 | holds, phase 2.81e-4, vertical -
+d 0.0319 | e 0.05 | height 0.0 | holds, phase 3.18e-4, vertical -
+d 0.0341 | e 0.50 | height 0.3 | fails at 1e-5, phase 3.78e-1, vertical 1.10e0
+d 0.0920 | e 0.90 | height 1.0 | no torus
+d 0.0970 | e 0.05 | height 0.1 | holds, phase 1.40e-3, vertical 1.22e-2
+d 0.0981 | e 0.50 | height 2.0 | fails at 1e-3, phase 7.00e1, vertical 9.66e1
+d 0.1031 | e 0.10 | height 0.1 | holds, phase 1.39e-3, vertical 3.45e-3
+d 0.1106 | e 0.90 | height 2.0 | no torus
+d 0.1177 | e 0.20 | height 0.1 | holds, phase 2.29e-3, vertical 1.52e-2
+d 0.1207 | e 0.05 | height 1.0 | holds, phase 1.05e-3, vertical 1.23e-3
+d 0.1359 | e 0.30 | height 0.1 | holds, phase 1.45e-3, vertical 4.03e-3
+d 0.1396 | e 0.30 | height 0.3 | holds, phase 1.52e-3, vertical 6.66e-3
+d 0.1459 | e 0.10 | height 1.0 | fails at 1e-5, phase 9.96e-2, vertical 2.10e-1
+d 0.1504 | e 0.30 | height 2.0 | fails at 1e-3, phase 2.93e1, vertical 5.06e1
+d 0.1564 | e 0.70 | height 2.0 | no torus
+d 0.1798 | e 0.20 | height 2.0 | fails at 1e-3, phase 2.94e1, vertical 4.86e1
+d 0.1818 | e 0.70 | height 0.3 | fails at 1e-5, phase 2.34e-1, vertical 6.79e-1
+d 0.1863 | e 0.50 | height 0.1 | holds, phase 1.52e-3, vertical 6.91e-3
+d 0.1943 | e 0.20 | height 0.3 | holds, phase 2.04e-3, vertical 3.88e-3
+d 0.1975 | e 0.20 | height 1.0 | fails at 1e-5, phase 1.79e-1, vertical 3.21e-1
+d 0.2093 | e 0.10 | height 2.0 | fails at 1e-3, phase 1.58e1, vertical 4.71e1
+d 0.2238 | e 0.05 | height 2.0 | fails at 1e-3, phase 2.16e1, vertical 6.71e1
+d 0.2449 | e 0.10 | height 0.3 | holds, phase 1.21e-3, vertical 7.69e-3
+d 0.2508 | e 0.30 | height 1.0 | fails at 1e-5, phase 1.92e-1, vertical 2.66e-1
+d 0.2635 | e 0.70 | height 0.1 | holds, phase 1.24e-2, vertical 2.57e-2
+d 0.2685 | e 0.05 | height 0.3 | holds, phase 7.33e-4, vertical 1.66e-3
+d 0.3663 | e 0.50 | height 1.0 | fails at 1e-3, phase 2.09e1, vertical 3.29e1
+d 0.3855 | e 0.90 | height 0.3 | no torus
+d 0.5000 | e 0.70 | height 1.0 | no torus
+d 0.5000 | e 0.90 | height 0.1 | no torus
+
+The time of one evaluation, one core, 1,000,000 evaluations:
+e 0.05 | height 0.0 | 362 ns (0.081)
+e 0.05 | height 0.1 | 467 ns (-0.390)
+e 0.05 | height 0.3 | 677 ns (0.042)
+e 0.05 | height 1.0 | 1620 ns (0.089)
+e 0.05 | height 2.0 | 735 ns (-5.038)
+e 0.10 | height 0.0 | 403 ns (-6.001)
+e 0.10 | height 0.1 | 515 ns (0.116)
+e 0.10 | height 0.3 | 754 ns (-2.041)
+e 0.10 | height 1.0 | 1054 ns (0.803)
+e 0.10 | height 2.0 | 751 ns (1.292)
+e 0.20 | height 0.0 | 428 ns (-6.469)
+e 0.20 | height 0.1 | 575 ns (-1.612)
+e 0.20 | height 0.3 | 944 ns (-4.973)
+e 0.20 | height 1.0 | 1266 ns (-8.356)
+e 0.20 | height 2.0 | 854 ns (2.472)
+e 0.30 | height 0.0 | 514 ns (-6.464)
+e 0.30 | height 0.1 | 733 ns (-8.375)
+e 0.30 | height 0.3 | 1117 ns (-4.920)
+e 0.30 | height 1.0 | 1836 ns (2.279)
+e 0.30 | height 2.0 | 965 ns (-1.715)
+e 0.50 | height 0.0 | 622 ns (-9.897)
+e 0.50 | height 0.1 | 970 ns (-10.052)
+e 0.50 | height 0.3 | 2330 ns (-8.807)
+e 0.50 | height 1.0 | 885 ns (-3.808)
+e 0.50 | height 2.0 | 2095 ns (9.592)
+e 0.70 | height 0.0 | 732 ns (-12.617)
+e 0.70 | height 0.1 | 1702 ns (10.479)
+e 0.70 | height 0.3 | 2399 ns (10.874)
+e 0.90 | height 0.0 | 989 ns (-22.592)
+
+The vertical stability of the planar orbits:
+e 0.05 | trace -1.989971 | Ω_z/Ω_R 2.515946 | d 3.19e-2 at (5, -2) | stable
+e 0.10 | trace -1.990386 | Ω_z/Ω_R 2.515612 | d 3.12e-2 at (5, -2) | stable
+e 0.15 | trace -1.991075 | Ω_z/Ω_R 2.515041 | d 3.01e-2 at (5, -2) | stable
+e 0.20 | trace -1.992032 | Ω_z/Ω_R 2.514212 | d 2.84e-2 at (5, -2) | stable
+e 0.25 | trace -1.993235 | Ω_z/Ω_R 2.513095 | d 2.62e-2 at (5, -2) | stable
+e 0.30 | trace -1.994640 | Ω_z/Ω_R 2.511654 | d 2.33e-2 at (5, -2) | stable
+e 0.35 | trace -1.996170 | Ω_z/Ω_R 2.509851 | d 1.97e-2 at (5, -2) | stable
+e 0.40 | trace -1.997695 | Ω_z/Ω_R 2.507627 | d 1.53e-2 at (5, -2) | stable
+e 0.45 | trace -1.999018 | Ω_z/Ω_R 2.505045 | d 1.01e-2 at (5, -2) | stable
+e 0.50 | trace -1.999867 | Ω_z/Ω_R 2.501780 | d 3.56e-3 at (5, -2) | stable
+e 0.55 | trace -1.999898 | Ω_z/Ω_R 2.498319 | d 3.36e-3 at (5, -2) | stable
+e 0.60 | trace -1.998742 | Ω_z/Ω_R 2.494440 | d 1.11e-2 at (5, -2) | stable
+e 0.65 | trace -1.996162 | Ω_z/Ω_R 2.490142 | d 1.97e-2 at (5, -2) | stable
+e 0.70 | trace -1.992461 | Ω_z/Ω_R 2.486187 | d 2.76e-2 at (5, -2) | stable
+e 0.75 | trace -1.989513 | Ω_z/Ω_R 2.483683 | d 3.26e-2 at (5, -2) | stable
+e 0.80 | trace -1.993464 | Ω_z/Ω_R 2.486933 | d 2.61e-2 at (5, -2) | stable
+e 0.85 | trace -2.022231 | Ω_z/Ω_R 2.499999 | d 1.70e-6 at (5, -2) | unstable, growth 1.1606 per radial period
+e 0.90 | trace -2.129886 | Ω_z/Ω_R 2.500000 | d 3.05e-9 at (5, -2) | unstable, growth 1.4311 per radial period
+e 0.95 | trace -2.516390 | Ω_z/Ω_R 2.500000 | d 8.78e-10 at (5, -2) | unstable, growth 2.0218 per radial period
+
+The largest |z| against the launch height, kpc:
+e 0.70 | height 1e-4 | z_max 2.366e-4 | z_max/height 2.4 | drift 5.6e-4
+e 0.70 | height 1e-3 | z_max 2.365e-3 | z_max/height 2.4 | drift 5.5e-4
+e 0.70 | height 1e-2 | z_max 2.283e-2 | z_max/height 2.3 | drift 2.8e-6
+e 0.70 | height 3e-2 | z_max 6.098e-2 | z_max/height 2.0 | drift 1.4e-5
+e 0.70 | height 1e-1 | z_max 1.851e-1 | z_max/height 1.9 | drift 1.2e-9
+e 0.70 | height 3e-1 | z_max 6.691e-1 | z_max/height 2.2 | drift 7.6e-8
+e 0.90 | height 1e-4 | z_max 1.691e-1 | z_max/height 1690.9 | drift 4.8e-4
+e 0.90 | height 1e-3 | z_max 1.692e-1 | z_max/height 169.2 | drift 1.0e-4
+e 0.90 | height 1e-2 | z_max 1.719e-1 | z_max/height 17.2 | drift 2.3e-4
+e 0.90 | height 3e-2 | z_max 1.941e-1 | z_max/height 6.5 | drift 6.9e-5
+e 0.90 | height 1e-1 | z_max 3.265e-1 | z_max/height 3.3 | drift 1.4e-7
+e 0.90 | height 3e-1 | z_max 8.501e0 | z_max/height 28.3 | drift 9.3e-2
+test torus::meridional::tests::ladder ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1483.90s

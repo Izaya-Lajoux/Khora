@@ -1,0 +1,24 @@
+Profile: test, unoptimized, as in check (cargo test -p simulation-domain meridional -- --nocapture --test-threads=1)
+Compiler: rustc 1.102.0-nightly (61893d563 2026-12-04)
+Processor: AMD Ryzen 9 9900X 12-Core Processor, 6 logical processors
+Date: 2026-12-14 11:26 UTC
+
+running 8 tests
+test torus::meridional::tests::a_torus_in_three_dimensions_keeps_the_phase_and_the_energy_of_its_orbit ... from (0, 0): phase 3.34e-4 degree, vertical phase 1.98e-3 degree, energy 6.72e-8
+from (0, 1.5707963267948966): phase 3.69e-4 degree, vertical phase 1.55e-3 degree, energy 6.15e-8
+from (1, 2): phase 7.52e-4 degree, vertical phase 2.41e-3 degree, energy 5.34e-8
+energy on the grid 6.80e-8
+ok
+test torus::meridional::tests::a_torus_with_a_wrong_radial_frequency_misses_the_phase ... phase 11.51 degree
+ok
+test torus::meridional::tests::a_torus_with_a_wrong_vertical_frequency_misses_the_vertical_phase ... phase 0.56 degree, vertical phase 95.59 degree
+ok
+test torus::meridional::tests::an_orbit_without_a_torus_is_refused_early ... refused in 0.87 s: Err(Irregular)
+ok
+test torus::meridional::tests::at_no_vertical_speed_the_torus_is_the_planar_torus ... ok
+test torus::meridional::tests::ladder ... ignored, a measurement, to run in release
+test torus::meridional::tests::near_the_circular_orbit_the_frequencies_tend_to_the_epicyclic_ones ... gaps at e = 0.02: [0.0003930532044285062, 0.00042529145905467747, 0.0004109427959552159]; at e = 0.01: [9.825730093071527e-5, 0.00010617313378413762, 0.00010273043154795936]
+ok
+test torus::meridional::tests::the_distance_to_a_resonance_finds_a_known_ratio ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 9 filtered out; finished in 13.61s
