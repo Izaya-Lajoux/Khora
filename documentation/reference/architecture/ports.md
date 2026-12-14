@@ -33,7 +33,7 @@ are documented in the code of their packages.
 
 | Port | Request | Answer | Refusal or limit |
 | --- | --- | --- | --- |
-| `simulation`, `for-evolving-universes` | Start a universe from a recipe or from a checkpoint; advance towards a date under a work allowance; apply a dated intervention; refine a region | The date reached, the committed revision, its facts, the retired identities and the next bound on progress | A base revision that no longer holds, a singular initial state, an invalid checkpoint, an unsafe step |
+| `simulation`, `for-evolving-universes` | Start a universe from a recipe or from a checkpoint; advance towards a date under a work allowance; apply a dated intervention; refine a region | The date reached, the committed revision, its facts, the retired identities and the next bound on progress | A base revision that no longer holds, a recipe that the simulation cannot hold, a singular initial state, an invalid checkpoint, an unsafe step |
 | `simulation`, `for-inspecting-universes` | A revision with a scope and fields; or an intervention to preview; or a question about causes; or a request for a checkpoint | Immutable facts; a preview, the bounded prediction tied to its revision; the causes that the simulation recorded; or a consistent checkpoint | An expired revision, an incompatible frame, evidence too weak for the precision requested |
 | `simulation`, `for-evaluating-accelerations` | The positions and mass parameters of the sources, the targets and the date of the force | The accelerations of the targets and a numerical status | A lost device or an unsupported precision: the policy evaluates on the processor |
 | `role`, `for-running-sessions` | The elapsed monotonic time and the work allowance of the host | The date reached, the progress still owed, the pace achieved and the limit that bound it | A pause, an interrupted interval, a pace that the machine cannot hold |
@@ -47,7 +47,7 @@ are documented in the code of their packages.
 
 The values of a conversation belong to its port.
 A connector translates them where two meanings differ,
-and the shared kernel carries the five types
+and the shared kernel carries the seven types
 that the three modules of the product share.
 The two connectors of `role` reach the same simulation,
 and the three connectors of `presentation` reach the same role.

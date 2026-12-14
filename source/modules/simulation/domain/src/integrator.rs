@@ -13,6 +13,7 @@
 //! 2012, <https://arxiv.org/abs/1205.5668>). The step levels of STEP-2 and STEP-3 come later.
 
 use crate::bodies::{Bodies, BodiesError};
+use crate::catalogue::GravityLevel;
 use crate::gravity::{reference_accelerations, shortest_dynamical_time};
 use crate::random::{Purpose, Update};
 use crate::reference_frame::{ORIGIN_INDEX, power_of_two};
@@ -306,7 +307,8 @@ pub fn kick_drift_kick<S: State>(
     Ok(())
 }
 
-/// A state advanced by one shared step, from date to date.
+/// A state advanced by one shared step, from date to date, at one level of resolution of gravity
+/// (`crate::catalogue`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Integrator<S> {
     state: S,
@@ -314,11 +316,16 @@ pub struct Integrator<S> {
     date: Date,
     draws: DrawSequence,
     accelerations: Vec<[f64; 3]>,
+    level: GravityLevel,
 }
 
 impl<S> Integrator<S> {
     pub const fn state(&self) -> &S {
         &self.state
+    }
+
+    pub const fn level(&self) -> GravityLevel {
+        self.level
     }
 
     pub const fn step(&self) -> Step {
@@ -331,9 +338,9 @@ impl<S> Integrator<S> {
 }
 
 impl<S: State> Integrator<S> {
-    /// `state` at `date`, advanced by `step`, with the draws of the universe of seed `seed`; the
-    /// first evaluation of the forces happens here.
-    pub fn new(state: S, step: Step, seed: u64, date: Date) -> Self {
+    /// `state` at `date`, advanced by `step` at the level `level`, with the draws of the universe
+    /// of seed `seed`; the first evaluation of the forces happens here.
+    pub fn new(state: S, step: Step, seed: u64, date: Date, level: GravityLevel) -> Self {
         let accelerations = state.accelerations();
         Self {
             state,
@@ -341,12 +348,18 @@ impl<S: State> Integrator<S> {
             date,
             draws: DrawSequence::new(seed),
             accelerations,
+            level,
         }
     }
 
-    /// Advances the state by one step of kick-drift-kick, to the date one step later.
+    /// Advances the state by one step of the scheme of its level, to the date one step later:
+    /// kick-drift-kick at the exact level, with the pulls that the state evaluates, in binary64
+    /// for `Bodies` and `ReferenceState`.
     pub fn advance(&mut self) -> Result<(), IntegratorError> {
-        self.advance_with(kick_drift_kick)
+        let scheme: Scheme<S> = match self.level {
+            GravityLevel::Exact => kick_drift_kick,
+        };
+        self.advance_with(scheme)
     }
 
     /// The step with the scheme `scheme`, which a test replaces with a scheme of first order.
@@ -527,7 +540,13 @@ mod tests {
     #[test]
     fn each_step_evaluates_the_forces_once_and_keys_its_drift_by_the_date_at_its_end() {
         let step = Step::new(0.5, 2).unwrap();
-        let mut integrator = Integrator::new(Recorder::default(), step, 11, Date { units: 100 });
+        let mut integrator = Integrator::new(
+            Recorder::default(),
+            step,
+            11,
+            Date { units: 100 },
+            GravityLevel::Exact,
+        );
         for _ in 0..3 {
             integrator.advance().unwrap();
         }
@@ -548,6 +567,7 @@ mod tests {
             Date {
                 units: i64::MAX - 3,
             },
+            GravityLevel::Exact,
         );
         assert_eq!(late.advance(), Err(IntegratorError::DateBeyondTheTimeline));
     }
@@ -1352,7 +1372,13 @@ mod tests {
                         .map(|seed| {
                             scope.spawn(move || {
                                 let state = Configured::new(bodies, *configuration, seed);
-                                let stored = Integrator::new(state, step, seed, Date { units: 0 });
+                                let stored = Integrator::new(
+                                    state,
+                                    step,
+                                    seed,
+                                    Date { units: 0 },
+                                    GravityLevel::Exact,
+                                );
                                 departure(stored, shared, sampled)
                             })
                         })
@@ -1503,9 +1529,8 @@ mod tests {
     /// `fixture`, from its initial conditions, at periapsis, the relative velocity multiplied by
     /// `scale`: a = 1/(2/r − v²/μ) and e = r v²/μ − 1, with μ the sum of the mass parameters.
     fn relative_orbit(fixture: &Fixture, scale: f64) -> (f64, f64) {
-        let [primary, secondary] = fixture.bodies;
-        let mass_parameter: f64 = fixture
-            .bodies
+        let [primary, secondary] = fixture.recipe.initial();
+        let mass_parameter: f64 = [primary, secondary]
             .iter()
             .map(|body| f64::from(body.mass_parameter.cubic_metres_per_square_second()))
             .sum();
@@ -1858,6 +1883,7 @@ mod tests {
             fixture.step(),
             SEED,
             Date { units: 0 },
+            GravityLevel::Exact,
         )
     }
 
@@ -1867,7 +1893,13 @@ mod tests {
             bodies: fixture.bodies_in(frame),
             separation: separation_through_absolute_metres,
         };
-        Integrator::new(state, fixture.step(), SEED, Date { units: 0 })
+        Integrator::new(
+            state,
+            fixture.step(),
+            SEED,
+            Date { units: 0 },
+            GravityLevel::Exact,
+        )
     }
 
     /// CRITERION-ARCHITECTURE-18, the translated run of CRITERION-UNIVERSE-6: `two-body-eccentric`

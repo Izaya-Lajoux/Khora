@@ -70,6 +70,155 @@ impl MassParameter {
     }
 }
 
+/// A position as the simulation stores it, in bits (CELL-1, ADR 0030): the key of a leaf cell,
+/// the offset in that cell on each axis, and the frame that holds it. It carries no float, so no
+/// reader can round it on the way, and a position rounded for display cannot pass for it
+/// (POSITION-3).
+///
+/// The frame is named by the persistent identifier of its container (POSITION-1), with the
+/// exponent of its leaf edge, so that a reader converts without calling back: the cell code
+/// interleaves the indices of the cell on the three axes into a Morton code of 63 bits, x in the
+/// lowest bit of each triple; the origin of the frame lies at the lower corner of the cell of
+/// index 2²⁰ on each axis; and each offset is a binary32 number in [0, 1) of the edge. The
+/// coordinate on an axis is then (index − 2²⁰ + offset) × 2^`leaf_edge_exponent` metres from the
+/// origin of the frame. The fields stay private so that no value breaks the layout; the check
+/// belongs to the meaning of the type, as for `MassParameter`, and decides no rule of a module
+/// (DEPENDENCY-6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ExactPosition {
+    frame: PersistentIdentifier,
+    leaf_edge_exponent: i32,
+    cell_code: u64,
+    offset_bits: [u32; 3],
+}
+
+impl ExactPosition {
+    /// The pattern of bits of the binary32 number 1, the first offset outside a cell. The bits of
+    /// a binary32 number at or above +0 order as the numbers do, and those of a negative number
+    /// or of a NaN lie above it: IEEE 754-2019, section 3.4, and
+    /// <https://doc.rust-lang.org/std/primitive.f32.html#method.to_bits>.
+    const ONE_BITS: u32 = 0x3F80_0000;
+
+    /// The position of the raw parts, or `None` for a cell code beyond 63 bits or an offset whose
+    /// bits are not those of a binary32 number in [0, 1): a negative number, −0 included, one or
+    /// more, an infinity or a NaN.
+    pub const fn new(
+        frame: PersistentIdentifier,
+        leaf_edge_exponent: i32,
+        cell_code: u64,
+        offset_bits: [u32; 3],
+    ) -> Option<Self> {
+        if cell_code >> 63 != 0
+            || offset_bits[0] >= Self::ONE_BITS
+            || offset_bits[1] >= Self::ONE_BITS
+            || offset_bits[2] >= Self::ONE_BITS
+        {
+            return None;
+        }
+        Some(Self {
+            frame,
+            leaf_edge_exponent,
+            cell_code,
+            offset_bits,
+        })
+    }
+
+    /// The container whose frame holds the position.
+    pub const fn frame(self) -> PersistentIdentifier {
+        self.frame
+    }
+
+    /// The leaf edge of the frame is 2^`leaf_edge_exponent` metres.
+    pub const fn leaf_edge_exponent(self) -> i32 {
+        self.leaf_edge_exponent
+    }
+
+    /// The Morton code of the indices of the leaf cell.
+    pub const fn cell_code(self) -> u64 {
+        self.cell_code
+    }
+
+    /// The bits of the binary32 offset on each axis, x, y then z.
+    pub const fn offset_bits(self) -> [u32; 3] {
+        self.offset_bits
+    }
+}
+
+/// An answer of the simulation, sealed with the revision that it reads, the date of that
+/// revision, the length of the unit of that date in nanoseconds, and its scope: the container
+/// whose content it covers. Its payload leaves only with its date, so a view cannot show the
+/// data without the date of the data (OBSERVATION-1).
+///
+/// ```no_run
+/// use shared_kernel::{Date, PersistentIdentifier, Revision, Sealed};
+///
+/// let answer = Sealed::new(
+///     Revision { number: 3 },
+///     Date { units: 86_400 },
+///     1_000_000_000,
+///     PersistentIdentifier { number: 7 },
+///     "two bodies",
+/// );
+/// assert_eq!(answer.revision(), Revision { number: 3 });
+/// assert_eq!(answer.unit_nanoseconds(), 1_000_000_000);
+/// assert_eq!(answer.scope(), PersistentIdentifier { number: 7 });
+/// let (date, payload) = answer.into_parts();
+/// assert_eq!((date, payload), (Date { units: 86_400 }, "two bodies"));
+/// ```
+// The example is `no_run`: compiled for every target, never linked. Rustdoc reads RUSTDOCFLAGS,
+// not the RUSTFLAGS that bring libpthread to the Windows target in nix/development.nix
+// (<https://doc.rust-lang.org/cargo/reference/environment-variables.html>), so a linked doc test
+// fails there; the unit test `a_sealed_answer_gives_its_payload_only_with_its_date` runs it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Sealed<T> {
+    revision: Revision,
+    date: Date,
+    unit_nanoseconds: u64,
+    scope: PersistentIdentifier,
+    payload: T,
+}
+
+impl<T> Sealed<T> {
+    pub const fn new(
+        revision: Revision,
+        date: Date,
+        unit_nanoseconds: u64,
+        scope: PersistentIdentifier,
+        payload: T,
+    ) -> Self {
+        Self {
+            revision,
+            date,
+            unit_nanoseconds,
+            scope,
+            payload,
+        }
+    }
+
+    pub const fn revision(&self) -> Revision {
+        self.revision
+    }
+
+    pub const fn date(&self) -> Date {
+        self.date
+    }
+
+    /// The length of the unit of the date, in nanoseconds.
+    pub const fn unit_nanoseconds(&self) -> u64 {
+        self.unit_nanoseconds
+    }
+
+    /// The container whose content the answer covers.
+    pub const fn scope(&self) -> PersistentIdentifier {
+        self.scope
+    }
+
+    /// The payload, with the date of the data: the only way out of the seal.
+    pub fn into_parts(self) -> (Date, T) {
+        (self.date, self.payload)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,6 +254,44 @@ mod tests {
         ];
         for value in refused {
             assert_eq!(MassParameter::new(value), None, "{value:e}");
+        }
+    }
+
+    #[test]
+    fn a_sealed_answer_gives_its_payload_only_with_its_date() {
+        let answer = Sealed::new(
+            Revision { number: 3 },
+            Date { units: 86_400 },
+            1_000_000_000,
+            PersistentIdentifier { number: 7 },
+            "two bodies",
+        );
+        assert_eq!(answer.revision(), Revision { number: 3 });
+        assert_eq!(answer.date(), Date { units: 86_400 });
+        assert_eq!(answer.unit_nanoseconds(), 1_000_000_000);
+        assert_eq!(answer.scope(), PersistentIdentifier { number: 7 });
+        assert_eq!(answer.into_parts(), (Date { units: 86_400 }, "two bodies"));
+    }
+
+    #[test]
+    fn an_exact_position_holds_a_code_of_63_bits_and_offsets_in_the_cell() {
+        let frame = PersistentIdentifier { number: 1 };
+        let below_one = f32::from_bits(1.0_f32.to_bits() - 1);
+        let offsets = [0.0_f32, 0.5, below_one].map(f32::to_bits);
+        let position = ExactPosition::new(frame, 20, (1 << 63) - 1, offsets).unwrap();
+        assert_eq!(
+            (
+                position.frame(),
+                position.leaf_edge_exponent(),
+                position.cell_code(),
+                position.offset_bits()
+            ),
+            (frame, 20, (1 << 63) - 1, offsets)
+        );
+        assert_eq!(ExactPosition::new(frame, 20, 1 << 63, [0; 3]), None);
+        for refused in [1.0, -0.0, -0.5, f32::INFINITY, f32::NAN] {
+            let bits = [0, 0, f32::to_bits(refused)];
+            assert_eq!(ExactPosition::new(frame, 20, 0, bits), None, "{refused}");
         }
     }
 }
