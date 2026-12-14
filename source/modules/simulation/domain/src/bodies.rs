@@ -7,7 +7,12 @@
 //! total order, so the same bodies give the same columns whatever the sequence in which they came
 //! (ADR 0028), and bodies near in space lie near in memory. The store stays private to its
 //! module (ADR 0023).
+//!
+//! The integrator advances the columns by kicks, which change the velocities in binary64, and
+//! drifts, which move the positions with stochastic rounding (ROUNDING-1, ROUNDING-2), under the
+//! accelerations of the kernel of gravity (`crate::gravity`).
 
+use crate::gravity::{binary32_kernel_accelerations, correct_momentum, kernel_accelerations};
 use crate::random::Update;
 use crate::reference_frame::{CellKey, FrameError, Position, ReferenceFrame};
 use crate::rounding::round_stochastically;
@@ -55,7 +60,9 @@ pub struct Bodies {
 impl Bodies {
     /// The columns of `bodies` in `frame`, in any input sequence. The frame holds bodies, so its
     /// leaf edge must stay within CELL-3; `frame` is private and no method changes its edge, so
-    /// the columns keep this guarantee from their construction.
+    /// the columns keep this guarantee from their construction. They hold any mass parameter:
+    /// only the kernel in binary32 needs it within the normal binary32 numbers in the units of
+    /// the frame, and refuses it otherwise (`crate::gravity`).
     pub fn new(
         frame: ReferenceFrame,
         bodies: impl IntoIterator<Item = Body>,
@@ -121,6 +128,73 @@ impl Bodies {
             velocity: self.velocities[index],
             mass_parameter: self.mass_parameters[index],
         })
+    }
+
+    /// The position of every body, in the sequence of the columns.
+    pub fn positions(&self) -> Vec<Position> {
+        (0..self.len()).map(|index| self.position(index)).collect()
+    }
+
+    /// The acceleration of every body in m s⁻², in the sequence of the columns: the kernel of
+    /// gravity, each pair in binary64 from the separations of the keys, then the correction of
+    /// momentum (`crate::gravity`). A drift sorts the columns again, so accelerations follow the
+    /// sequence of the drift after which they were computed.
+    pub fn accelerations(&self) -> Vec<[f64; 3]> {
+        self.accelerations_with(ReferenceFrame::separation)
+    }
+
+    /// The accelerations with the separation `separation`, which a test replaces with a path
+    /// through absolute coordinates.
+    pub(crate) fn accelerations_with(
+        &self,
+        separation: impl Fn(&ReferenceFrame, Position, Position) -> [f64; 3],
+    ) -> Vec<[f64; 3]> {
+        let mass_parameters: Vec<f64> = self
+            .mass_parameters
+            .iter()
+            .map(|each| f64::from(each.cubic_metres_per_square_second()))
+            .collect();
+        let mut accelerations =
+            kernel_accelerations(&self.frame, &self.positions(), &mass_parameters, separation);
+        correct_momentum(&mut accelerations, &self.mass_parameters);
+        accelerations
+    }
+
+    /// The accelerations from the kernel in binary32 (`crate::gravity`), then the correction of
+    /// momentum, or the identifier of the first body whose mass parameter the units of the frame
+    /// would take out of the normal binary32 numbers, which the kernel refuses.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "the frames of a galaxy, which come later, evaluate in binary32"
+        )
+    )]
+    pub(crate) fn binary32_accelerations(&self) -> Result<Vec<[f64; 3]>, PersistentIdentifier> {
+        let mut accelerations = binary32_kernel_accelerations(
+            &self.frame,
+            &self.positions(),
+            &self.mass_parameters,
+            ReferenceFrame::separation,
+        )
+        .map_err(|beyond| self.identifiers[beyond.0])?;
+        correct_momentum(&mut accelerations, &self.mass_parameters);
+        Ok(accelerations)
+    }
+
+    /// Adds `accelerations` times `seconds` to the velocities, in binary64 (ROUNDING-1): one
+    /// acceleration per body, in the sequence of the columns, as `accelerations` gives them.
+    ///
+    /// # Panics
+    ///
+    /// If `accelerations` does not hold one acceleration per body.
+    pub fn kick(&mut self, accelerations: &[[f64; 3]], seconds: f64) {
+        assert_eq!(accelerations.len(), self.len(), "one acceleration per body");
+        for (velocity, acceleration) in self.velocities.iter_mut().zip(accelerations) {
+            for (speed, component) in velocity.iter_mut().zip(acceleration) {
+                *speed += component * seconds;
+            }
+        }
     }
 
     /// Moves every body by its velocity over `seconds`, its offsets rounded stochastically with
@@ -383,6 +457,20 @@ mod tests {
                 number: 5
             }))
         );
+    }
+
+    /// A kick adds the acceleration times the duration to the velocity, in binary64, in the
+    /// sequence of the columns.
+    #[test]
+    fn a_kick_adds_the_acceleration_times_the_duration_to_each_velocity() {
+        let frame = ReferenceFrame::new(0).unwrap();
+        let twins = [
+            body(1, [1, 1, 1], [0.5; 3], [1.0, 2.0, 3.0]),
+            body(2, [2, 2, 2], [0.5; 3], [0.0; 3]),
+        ];
+        let mut bodies = Bodies::new(frame, twins).unwrap();
+        bodies.kick(&[[0.5, -1.0, 0.25], [1e-20, 0.0, -4.0]], 2.0);
+        assert_eq!(bodies.velocities(), [[2.0, 0.0, 3.5], [2e-20, 0.0, -8.0]]);
     }
 
     /// A drift that would take one body out of the frame moves none.
