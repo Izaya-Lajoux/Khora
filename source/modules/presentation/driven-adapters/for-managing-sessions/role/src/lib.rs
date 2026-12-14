@@ -19,14 +19,12 @@ impl<Port: role::ForManagingSessions> ForManagingSessions for Roles<Port> {
                 nanoseconds_per_second,
             },
         };
-        self.0.manage(request).map(|_| ()).map_err(|refusal| {
-            Refusal(
-                match refusal {
-                    role::Refusal::NoSession => "no session: start one in an empty universe",
-                    role::Refusal::ZeroPace => "a pace of zero: pause instead",
-                }
-                .to_owned(),
-            )
-        })
+        self.0
+            .manage(request)
+            .map(|_| ())
+            .map_err(|refusal| match refusal {
+                role::Refusal::NoSession => Refusal::NoSession,
+                role::Refusal::ZeroPace => Refusal::ZeroPace,
+            })
     }
 }

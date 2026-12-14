@@ -19,9 +19,7 @@ impl<Port: role::ForObservingUniverses> ForObservingUniverses for Roles<Port> {
                 paused: observation.paused,
                 pace_nanoseconds_per_second: observation.pace_nanoseconds_per_second,
             }),
-            Err(role::Refusal::NoSession) => Err(Refusal(
-                "no session: start one in an empty universe".to_owned(),
-            )),
+            Err(role::Refusal::NoSession) => Err(Refusal::NoSession),
         }
     }
 }

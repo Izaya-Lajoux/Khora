@@ -11,10 +11,10 @@ pub struct RecordingSessions {
 }
 
 impl RecordingSessions {
-    /// Refuses every request, with this reason.
-    pub fn refusing(reason: &str) -> Self {
+    /// Refuses every request, for this reason.
+    pub fn refusing(refusal: Refusal) -> Self {
         Self {
-            refusal: Some(Refusal(reason.to_owned())),
+            refusal: Some(refusal),
             received: RefCell::default(),
         }
     }
@@ -28,6 +28,6 @@ impl RecordingSessions {
 impl ForManagingSessions for &RecordingSessions {
     fn manage(&self, request: Request) -> Result<(), Refusal> {
         self.received.borrow_mut().push(request);
-        self.refusal.clone().map_or(Ok(()), Err)
+        self.refusal.map_or(Ok(()), Err)
     }
 }

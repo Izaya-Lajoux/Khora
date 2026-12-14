@@ -13,9 +13,12 @@ pub struct Observation {
     pub pace_nanoseconds_per_second: u64,
 }
 
-/// Why there is nothing to observe, in words for the player.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Refusal(pub String);
+/// Why there is nothing to observe.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// No session has started.
+    NoSession,
+}
 
 /// Observes the universe of the session.
 pub trait ForObservingUniverses {

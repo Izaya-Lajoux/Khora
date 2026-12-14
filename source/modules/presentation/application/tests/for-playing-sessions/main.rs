@@ -4,7 +4,9 @@
 use presentation_application::Presentation;
 use presentation_driven_adapter_for_managing_sessions_test_double::RecordingSessions;
 use presentation_driven_adapter_for_observing_universes_test_double::RecordedObservations;
-use presentation_driven_port_for_managing_sessions::Request as SessionRequest;
+use presentation_driven_port_for_managing_sessions::{
+    Refusal as SessionRefusal, Request as SessionRequest,
+};
 use presentation_driven_port_for_observing_universes::{Observation, Refusal};
 use presentation_driving_port_for_playing_sessions::{
     Direction, ForPlayingSessions, Request, Viewpoint,
@@ -96,9 +98,9 @@ fn a_pan_moves_the_viewpoint_and_grants_nothing() {
 
 #[test]
 fn a_refusal_of_the_roles_shows_as_feedback_with_the_view() {
-    let sessions = RecordingSessions::refusing("no session: start one in an empty universe");
+    let sessions = RecordingSessions::refusing(SessionRefusal::NoSession);
     let mut presentation = Presentation::new(
-        RecordedObservations::new(vec![Err(Refusal("no session".to_owned()))]),
+        RecordedObservations::new(vec![Err(Refusal::NoSession)]),
         &sessions,
     );
     let view = presentation.play(Request::Pause);
@@ -106,7 +108,23 @@ fn a_refusal_of_the_roles_shows_as_feedback_with_the_view() {
         view.feedback.as_deref(),
         Some("no session: start one in an empty universe")
     );
-    assert_eq!(view.lines[0], "no session");
+    assert_eq!(view.lines[0], "no session: start one in an empty universe");
+}
+
+#[test]
+fn a_pace_of_zero_is_refused_in_words_for_the_player() {
+    let sessions = RecordingSessions::refusing(SessionRefusal::ZeroPace);
+    let mut presentation = Presentation::new(
+        RecordedObservations::new(vec![Ok(observation(0, false))]),
+        &sessions,
+    );
+    let view = presentation.play(Request::SetPace {
+        seconds_per_second: 0,
+    });
+    assert_eq!(
+        view.feedback.as_deref(),
+        Some("a pace of zero: pause instead")
+    );
 }
 
 #[test]

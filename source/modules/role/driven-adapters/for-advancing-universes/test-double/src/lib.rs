@@ -30,12 +30,9 @@ impl ForAdvancingUniverses for ScriptedUniverse {
 
     fn advance(&mut self, towards: Date) -> Result<Advanced, Refusal> {
         self.record(Some(towards));
-        let reached = self
-            .reached
-            .as_mut()
-            .ok_or_else(|| Refusal("no universe".to_owned()))?;
+        let reached = self.reached.as_mut().ok_or(Refusal::NoUniverse)?;
         if self.refusing {
-            return Err(Refusal("refused by the script".to_owned()));
+            return Err(Refusal::NoUniverse);
         }
         reached.date = towards;
         reached.revision.number += 1;
@@ -44,7 +41,7 @@ impl ForAdvancingUniverses for ScriptedUniverse {
 }
 
 impl ScriptedUniverse {
-    /// A universe that refuses each advance.
+    /// A universe that refuses each advance, as one that never started would.
     pub fn refusing() -> Self {
         Self {
             refusing: true,

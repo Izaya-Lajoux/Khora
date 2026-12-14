@@ -19,8 +19,11 @@ pub struct Advanced {
 }
 
 /// Why the universe did not advance.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Refusal(pub String);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// No universe has started yet.
+    NoUniverse,
+}
 
 /// Starts and advances one universe.
 pub trait ForAdvancingUniverses {
