@@ -4,7 +4,11 @@ This page states the criteria for the rules of the
 [gravity](../specification/gravity.md)
 and [collision](../specification/collision.md) pages.
 The [fixtures](fixtures.md) page defines every fixture that they name.
-Every criterion of gravity runs in binary64 at the exact level,
+Every criterion of gravity runs at the exact level,
+on the state as ROUNDING-1 stores it,
+with its pulls evaluated and summed in binary64,
+and against the reference in binary64 where ROUNDING-4 asks for one
+([numerics](../architecture/numerics.md)),
 unless its conditions say otherwise.
 
 ## Known cases
@@ -12,10 +16,10 @@ unless its conditions say otherwise.
 | Criterion | Verifies | Method | Conditions | Observable | Unit | Reference | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CRITERION-GRAVITY-1 | GRAVITY-10 | Test | `sun-earth` | Period, measured between successive passages at the same angle | Relative to the period of the two-body formula | 365.256 35 days, from the two-body formula | Within TOLERANCE-PERIOD |
-| CRITERION-GRAVITY-2 | GRAVITY-10 | Test | `two-body-eccentric` | Period between successive passages at periapsis; largest deviation of the total energy; largest total momentum and largest change of total angular momentum | Period relative to the formula; energy relative to the initial energy; momentum relative to the initial sum of μ\|v\|; angular momentum relative to the initial sum of μ\|r × v\| | The two-body formula; the initial values | Period within TOLERANCE-PERIOD; energy within TOLERANCE-ENERGY; both momenta within TOLERANCE-MOMENTUM |
+| CRITERION-GRAVITY-2 | GRAVITY-10 | Test | `two-body-eccentric` | Period between successive passages at periapsis; largest deviation of the total energy; largest total momentum and largest change of total angular momentum | Period relative to the formula; energy relative to the initial energy; momentum relative to the initial sum of μ\|v\|; angular momentum relative to the initial sum of μ\|r × v\| | The two-body formula; the initial values | Period within TOLERANCE-PERIOD; energy within TOLERANCE-ENERGY; momentum within TOLERANCE-MOMENTUM; angular momentum within TOLERANCE-ANGULAR-MOMENTUM |
 | CRITERION-GRAVITY-3 | GRAVITY-10 | Test | `figure-eight`, one period | Largest distance between the position of a body after one period and its starting position | Relative to the size of the group | The starting positions | Within TOLERANCE-CHOREOGRAPHY |
-| CRITERION-GRAVITY-4 | GRAVITY-10 | Test | `solar-system`, a century | Largest deviation of the total energy and of both momenta; planets still bound to the Sun at the end | Relative, as in CRITERION-GRAVITY-2; count of planets | The initial values; eight planets | Energy within TOLERANCE-ENERGY; momenta within TOLERANCE-MOMENTUM; eight planets |
-| CRITERION-GRAVITY-5 | GRAVITY-10 | Test | `pair-by-hand`, at 1 024 steps per orbit | Position of B after a quarter period; largest relative deviation of the energy; angle swept after 100 orbits | Distance relative to the radius; energy relative to ⅛; degrees | The analytic values of the fixture: (0, ½), −⅛ and 100 turns | Energy within TOLERANCE-ENERGY; angle within TOLERANCE-PHASE of 100 turns |
+| CRITERION-GRAVITY-4 | GRAVITY-10 | Test | `solar-system`, a century | Largest deviation of the total energy and of both momenta; planets still bound to the Sun at the end | Relative, as in CRITERION-GRAVITY-2; count of planets | The initial values; eight planets | Energy within TOLERANCE-ENERGY; momentum within TOLERANCE-MOMENTUM; angular momentum within TOLERANCE-ANGULAR-MOMENTUM; eight planets |
+| CRITERION-GRAVITY-5 | GRAVITY-10 | Test | `pair-by-hand`, at 1 024 steps per orbit; for the order, also at 512, and a seeded fault of first order | Position of B after a quarter period; largest relative deviation of the energy; angle swept after 100 orbits; ratio of the errors of the position of B after a quarter period at 512 and at 1 024 steps per orbit | Distance relative to the radius; energy relative to ⅛; degrees; ratio | The analytic values of the fixture: (0, ½), −⅛ and 100 turns; 4 for a scheme of second order | Energy within TOLERANCE-ENERGY; angle within TOLERANCE-PHASE of 100 turns; ratio between 3.6 and 4.4, and between 1.8 and 2.2 for the seeded fault |
 
 ## The reference model
 

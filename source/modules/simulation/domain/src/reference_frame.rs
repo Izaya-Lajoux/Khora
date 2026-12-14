@@ -21,8 +21,9 @@ pub const CELLS_PER_AXIS: u32 = 1 << LEVELS;
 /// The index of the cell whose lower corner is the origin of the frame, on each axis.
 pub const ORIGIN_INDEX: u32 = 1 << (LEVELS - 1);
 /// The exponent of the largest leaf edge that a frame accepts: 1002, since the frame spans 2²¹
-/// edges on either side of its origin, so a vector between two of its positions stays below
-/// 2¹⁰²³ m, a finite binary64 (`f64::MAX_EXP` is 1024). The 2⁴⁹ m edges of a galaxy frame, and
+/// edges in all, 2²⁰ on either side of its origin, so each component of a vector between two of
+/// its positions stays within 2²¹ × 2¹⁰⁰² = 2¹⁰²³ m, a finite binary64 (`f64::MAX_EXP` is
+/// 1024). The 2⁴⁹ m edges of a galaxy frame, and
 /// the 2²¹ edges that span it, are far inside. CELL-3 bounds the frames that hold bodies far
 /// lower, and `Bodies::new` enforces it.
 const LARGEST_LEAF_EDGE_EXPONENT: i32 = f64::MAX_EXP - 1 - LEVELS as i32;
@@ -89,15 +90,31 @@ impl ReferenceFrame {
 
     /// The edge of a leaf cell in metres, exact.
     pub const fn leaf_edge(&self) -> f64 {
-        f64::from_bits(((self.leaf_edge_exponent + 1023) as u64) << 52)
+        power_of_two(self.leaf_edge_exponent)
     }
 
-    /// The vector from `to` to `from` in metres, from their keys first (CELL-2): see
-    /// `Position::difference`. The edge is a power of two, so the product adds no rounding
-    /// while it stays a normal binary64.
-    pub fn difference_in_metres(&self, from: Position, to: Position) -> [f64; 3] {
-        from.difference(to).map(|edges| edges * self.leaf_edge())
+    /// The vector from `to` to `from` in edges, as the kernel of gravity reads it: from their keys
+    /// first (CELL-2), see `Position::difference`. The placement of the frame does not enter, so a
+    /// frame moved in its parent keeps the bits of every separation (METAMORPHIC-1, translation).
+    /// The kernel receives this function with the frame, so that a test can replace it with a
+    /// path through absolute coordinates, placement included, and show what that path loses.
+    pub fn separation(&self, from: Position, to: Position) -> [f64; 3] {
+        from.difference(to)
     }
+
+    /// The vector from `to` to `from` in metres: the separation of the kernel, times the edge. The
+    /// edge is a power of two, so the product adds no rounding while it stays a normal binary64.
+    pub fn difference_in_metres(&self, from: Position, to: Position) -> [f64; 3] {
+        self.separation(from, to)
+            .map(|edges| edges * self.leaf_edge())
+    }
+}
+
+/// 2^`exponent`, exact, for the exponent of a normal binary64, from −1022 to 1023: built from its
+/// bits, since `powi` promises no particular rounding,
+/// <https://doc.rust-lang.org/std/primitive.f64.html#method.powi>.
+pub(crate) const fn power_of_two(exponent: i32) -> f64 {
+    f64::from_bits(((exponent + 1023) as u64) << 52)
 }
 
 /// The key of a leaf cell of an octree of 21 levels: the Morton code of its indices.
@@ -342,6 +359,9 @@ mod tests {
             2.0_f64.powi(-30)
         );
         assert_eq!(ReferenceFrame::new(-1023), Err(FrameError::EdgeTooSmall));
+        for exponent in [-1022, -60, -1, 0, 1, 20, 1023] {
+            assert_eq!(power_of_two(exponent), 2.0_f64.powi(exponent), "{exponent}");
+        }
         let parent = position([ORIGIN_INDEX + 5, ORIGIN_INDEX, ORIGIN_INDEX - 2], [0.5; 3]);
         assert_eq!(frame.placed_at(parent).placement(), Some(parent));
     }
@@ -403,7 +423,8 @@ mod tests {
 
     /// CRITERION-ARCHITECTURE-18, the translation: two positions moved by the same whole cells,
     /// from one corner of the frame to near the other, keep the bits of their difference. The
-    /// translation of a run, CRITERION-UNIVERSE-6, waits for the integrator of the next branch.
+    /// translation of a whole run, CRITERION-UNIVERSE-6, is a test of the integrator:
+    /// `criterion_architecture_18_a_run_moved_ten_light_years_by_whole_cells_of_its_parent_keeps_every_bit`.
     #[test]
     fn criterion_architecture_18_a_translation_by_whole_cells_keeps_the_difference_bit_for_bit() {
         let one = position([0, 3, 10], [0.3, 0.999_999_9, 0.0]);

@@ -1,8 +1,12 @@
 //! The domain of the simulation: the universe and its timeline, the bodies in the cells of their
-//! reference frame, with the keyed draws that round their state, and the tori of the galactic
-//! populations in their potential.
+//! reference frame, with the keyed draws that round their state, their gravity and the integrator
+//! that advances them, and the tori of the galactic populations in their potential.
 
 pub mod bodies;
+#[cfg(test)]
+pub(crate) mod fixtures;
+pub mod gravity;
+pub mod integrator;
 pub mod potential;
 pub mod random;
 pub mod reference_frame;

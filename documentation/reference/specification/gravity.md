@@ -61,7 +61,7 @@ places G and both conversions in the domain of the presentation.
 | --- | --- | --- |
 | Two bodies | A closed ellipse, of period T = 2π √(a³ / (μ₁ + μ₂)) ([Miller, University of Maryland, lecture 6][kepler]) | TOLERANCE-PERIOD |
 | The Sun and the Earth alone, 1 au apart | T = 365.256 35 days, from the formula above with (GM)☉ + (GM)⊕ | TOLERANCE-PERIOD |
-| Any isolated group of bodies | Total energy, total momentum and total angular momentum stay constant | TOLERANCE-ENERGY, TOLERANCE-MOMENTUM |
+| Any isolated group of bodies | Total energy, total momentum and total angular momentum stay constant | TOLERANCE-ENERGY, TOLERANCE-MOMENTUM, TOLERANCE-ANGULAR-MOMENTUM |
 | Three equal masses on the figure-eight | The three bodies chase each other around one eight-shaped curve, each back at its start after one period ([Chenciner and Montgomery, 2000][figure-eight]) | TOLERANCE-CHOREOGRAPHY |
 
 ## Levels of resolution of gravity
@@ -77,7 +77,7 @@ places G and both conversions in the domain of the presentation.
 | --- | --- | --- |
 | GRAVITY-7 | For each recipient, unless a test or a conservative bound keeps the error on the pull of a group of bodies below TOLERANCE-AGGREGATE, the simulation MUST NOT replace that group by one mass. | The Earth and the Moon pull a distant comet as one mass, but not a passing spacecraft. |
 | GRAVITY-9 | A change in the mass of a body MUST change the orbit of everything that it attracts. | A star that loses mass releases its outer planets into wider orbits. |
-| GRAVITY-10 | The reference model of gravity MUST reproduce each known case within the tolerance that the table of known cases assigns to it: TOLERANCE-PERIOD, TOLERANCE-ENERGY, TOLERANCE-MOMENTUM or TOLERANCE-CHOREOGRAPHY. | The Earth alone around the Sun comes back after 365.256 35 days, to within about 5 minutes. |
+| GRAVITY-10 | The reference model of gravity MUST reproduce each known case within the tolerance that the table of known cases assigns to it: TOLERANCE-PERIOD, TOLERANCE-ENERGY, TOLERANCE-MOMENTUM, TOLERANCE-ANGULAR-MOMENTUM or TOLERANCE-CHOREOGRAPHY. | The Earth alone around the Sun comes back after 365.256 35 days, to within about 5 minutes. |
 | GRAVITY-11 | Over the same interval, a coarser level or a faster pace MUST agree with the exact level within TOLERANCE-PERIOD, TOLERANCE-ENERGY and TOLERANCE-PHASE. | A century skipped in one second puts the Earth where a century computed hour by hour puts it, to within one degree. |
 
 ## Tolerances
@@ -86,10 +86,26 @@ places G and both conversions in the domain of the presentation.
 | --- | --- | --- |
 | TOLERANCE-PERIOD | 1 × 10⁻⁵, relative | The period of an orbit, against the period of the two-body formula |
 | TOLERANCE-ENERGY | 1 × 10⁻⁵, relative | The total energy of an isolated group of bodies over 100 orbits |
-| TOLERANCE-MOMENTUM | 1 × 10⁻¹², relative | The total momentum and the total angular momentum of an isolated group of bodies |
+| TOLERANCE-MOMENTUM | 1 × 10⁻¹², relative | The total momentum of an isolated group of bodies |
+| TOLERANCE-ANGULAR-MOMENTUM | 1 × 10⁻⁶, relative | The total angular momentum of an isolated group of bodies over 100 orbits |
 | TOLERANCE-PHASE | 1 degree after 100 orbits | The position of a body along its orbit, between two computations of the same interval |
 | TOLERANCE-CHOREOGRAPHY | 1 × 10⁻⁶ of the size of the group | The return of the figure-eight after one period |
 | TOLERANCE-AGGREGATE | 1 × 10⁻⁶, relative | The pull of a group replaced by one mass, for one recipient |
+
+The stored state evaluates the pulls of the exact level in binary64
+([numerics](../architecture/numerics.md)),
+so the two pulls of a pair round apart, by about 2⁻⁵³.
+The simulation removes from every acceleration
+their mean weighted by mass parameters,
+so the pulls of the group sum to zero within the rounding of binary64,
+and its momentum stays within TOLERANCE-MOMENTUM.
+The stochastic rounding of the offsets
+still moves each position without its velocity,
+and that walk moves the angular momentum
+by about 3.0 × 10⁻¹⁰ over 100 orbits of `two-body-eccentric`
+in the test of CRITERION-GRAVITY-2:
+TOLERANCE-ANGULAR-MOMENTUM leaves a margin of about 3 000 over it,
+where 1 × 10⁻¹² would fail.
 
 The count of bodies and the total mass parameter have no tolerance:
 they stay equal, exactly.
