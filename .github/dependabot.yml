@@ -1,9 +1,11 @@
 # Proposes the updates of the crates and the actions, one pull request for each ecosystem:
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# The pull requests go to develop, where the work lands before main.
 # devenv.lock has no ecosystem of Dependabot: .github/workflows/update.yml updates it.
 version: 2
 updates:
   - package-ecosystem: cargo
+    target-branch: develop
     directory: /
     # Waits a week after a release: a compromised version is often withdrawn by then.
     cooldown:
@@ -17,6 +19,7 @@ updates:
       prefix: chore
       include: scope
   - package-ecosystem: github-actions
+    target-branch: develop
     directories:
       - /
       - /.github/actions/development-shell
