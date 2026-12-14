@@ -1,0 +1,9 @@
+stars: 262144, the brightest of 1e11: luminosity from 3800 to 1e6 L_sun
+seed: 20261214 (key of Philox4x32-10)
+camera: 50 kpc from the centre, 30° from face-on, field of view 40°, two panels of 800 × 800 pixels
+exposure: 3.7694e-1 per L_sun kpc⁻², key 0.18 over a log-average luminance of 4.7753e-1 L_sun kpc⁻² in 305990 pixels
+total flux, left panel (stars): 1.751020e5 L_sun kpc⁻²
+total flux, right panel (stars and smooth layer): 5.815895e5 L_sun kpc⁻²
+fraction of the right panel's light from the smooth layer: 0.6989 (expected from the luminosities, 0.6975)
+run time: 1.59 s
+image: CRC-32 of the file d6f91daf

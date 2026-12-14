@@ -665,6 +665,10 @@ name = "the-coupling-predicted-between-the-modules"
 version = "0.1.0"
 
 [[package]]
+name = "the-disc-before-its-renderer"
+version = "0.1.0"
+
+[[package]]
 name = "the-fourier-terms-that-an-orbit-needs"
 version = "0.1.0"
 dependencies = [
