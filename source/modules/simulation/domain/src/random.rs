@@ -10,8 +10,7 @@
 //! The layout of the key and of the counter is part of the generator: a change of it, such as a
 //! wider date, changes every draw, so it is versioned with the generator (ADR 0032).
 
-use crate::PersistentIdentifier;
-use shared_kernel::Date;
+use shared_kernel::{Date, PersistentIdentifier};
 
 /// The multipliers of Philox4x32: Salmon and others, 2011, section 5.
 const MULTIPLIERS: [u32; 2] = [0xD251_1F53, 0xCD9E_8D57];

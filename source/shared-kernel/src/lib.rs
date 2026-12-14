@@ -22,6 +22,14 @@ pub struct Revision {
     pub number: u64,
 }
 
+/// The identifier that names one entity for the whole history of a universe (IDENTITY-1): the key
+/// of the subject of its draws (ROUNDING-2). A generated member will take the key that
+/// POPULATION-5 gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PersistentIdentifier {
+    pub number: u64,
+}
+
 /// The mass parameter μ = G m of a body, in m³ s⁻²: the one mass that the simulation and the role
 /// carry (GRAVITY-3, ADR 0038). It holds a binary32 number, the width of the column of masses of
 /// ADR 0030, and keeps the invariant of ADR 0038: zero, for a body that pulls nothing, or a normal

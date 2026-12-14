@@ -43,7 +43,9 @@ The octree of each frame has 21 levels,
 so a frame spans 2²¹ leaf cells on each axis.
 Each frame chooses the edge of its leaf cells, a power of two metres.
 CELL-3 sets the largest edge of a frame that holds bodies,
-not the edge that each frame takes.
+not the edge that each frame takes:
+the store of bodies refuses a frame beyond it,
+and a frame that holds frames does not.
 The key interleaves the bits of the three indices
 into a Morton code of 63 bits,
 with the bit of x lowest in each group of three

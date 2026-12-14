@@ -8,10 +8,10 @@
 //! (ADR 0028), and bodies near in space lie near in memory. The store stays private to its
 //! module (ADR 0023).
 
-use crate::PersistentIdentifier;
 use crate::random::Update;
 use crate::reference_frame::{CellKey, FrameError, Position, ReferenceFrame};
 use crate::rounding::round_stochastically;
+use shared_kernel::{MassParameter, PersistentIdentifier};
 
 /// One body, as it enters the columns or leaves them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,13 +20,21 @@ pub struct Body {
     pub position: Position,
     /// In metres per second, along the axes of the frame.
     pub velocity: [f64; 3],
-    /// The mass parameter G m, in m³ s⁻²: ADR 0038 and GRAVITY-3.
-    pub mass: f32,
+    /// The mass parameter G m (ADR 0038, GRAVITY-3).
+    pub mass_parameter: MassParameter,
 }
+
+/// The exponent of the largest leaf edge of a frame that holds bodies, 2²⁴ m: the step of a
+/// binary32 offset, 2⁻²⁴ of the edge, is then the 1 m of TOLERANCE-POSITION (CELL-3). It is a
+/// maximum, not a target.
+pub const LARGEST_LEAF_EDGE_EXPONENT: i32 = 24;
 
 /// Why the columns refuse their bodies or a drift.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BodiesError {
+    /// A frame whose leaf edge is above 2²⁴ m, which would not hold its bodies to
+    /// TOLERANCE-POSITION (CELL-3).
+    LeafEdgeBeyondTolerance,
     /// Two bodies with one identifier, which would leave their sequence undecided.
     DuplicateIdentifier(PersistentIdentifier),
     /// A body that the drift would take out of the frame; no body moved.
@@ -41,15 +49,20 @@ pub struct Bodies {
     keys: Vec<CellKey>,
     offsets: Vec<[f32; 3]>,
     velocities: Vec<[f64; 3]>,
-    masses: Vec<f32>,
+    mass_parameters: Vec<MassParameter>,
 }
 
 impl Bodies {
-    /// The columns of `bodies` in `frame`, in any input sequence.
+    /// The columns of `bodies` in `frame`, in any input sequence. The frame holds bodies, so its
+    /// leaf edge must stay within CELL-3; `frame` is private and no method changes its edge, so
+    /// the columns keep this guarantee from their construction.
     pub fn new(
         frame: ReferenceFrame,
         bodies: impl IntoIterator<Item = Body>,
     ) -> Result<Self, BodiesError> {
+        if frame.leaf_edge_exponent() > LARGEST_LEAF_EDGE_EXPONENT {
+            return Err(BodiesError::LeafEdgeBeyondTolerance);
+        }
         let mut bodies: Vec<Body> = bodies.into_iter().collect();
         let mut identifiers: Vec<_> = bodies.iter().map(|body| body.identifier).collect();
         identifiers.sort_unstable();
@@ -64,7 +77,7 @@ impl Bodies {
             keys: bodies.iter().map(|body| body.position.key()).collect(),
             offsets: bodies.iter().map(|body| body.position.offset()).collect(),
             velocities: bodies.iter().map(|body| body.velocity).collect(),
-            masses: bodies.iter().map(|body| body.mass).collect(),
+            mass_parameters: bodies.iter().map(|body| body.mass_parameter).collect(),
         })
     }
 
@@ -96,8 +109,8 @@ impl Bodies {
         &self.velocities
     }
 
-    pub fn masses(&self) -> &[f32] {
-        &self.masses
+    pub fn mass_parameters(&self) -> &[MassParameter] {
+        &self.mass_parameters
     }
 
     /// The body at `index` in the columns.
@@ -106,7 +119,7 @@ impl Bodies {
             identifier: *self.identifiers.get(index)?,
             position: self.position(index),
             velocity: self.velocities[index],
-            mass: self.masses[index],
+            mass_parameter: self.mass_parameters[index],
         })
     }
 
@@ -162,7 +175,10 @@ impl Bodies {
         self.keys = permutation.iter().map(|i| self.keys[*i]).collect();
         self.offsets = permutation.iter().map(|i| self.offsets[*i]).collect();
         self.velocities = permutation.iter().map(|i| self.velocities[*i]).collect();
-        self.masses = permutation.iter().map(|i| self.masses[*i]).collect();
+        self.mass_parameters = permutation
+            .iter()
+            .map(|i| self.mass_parameters[*i])
+            .collect();
     }
 }
 
@@ -170,7 +186,7 @@ impl Bodies {
 mod tests {
     use super::*;
     use crate::random::{Purpose, philox_4x32_10};
-    use crate::reference_frame::{LARGEST_LEAF_EDGE_EXPONENT, ORIGIN_INDEX};
+    use crate::reference_frame::ORIGIN_INDEX;
     use shared_kernel::Date;
 
     const SEED: u64 = 0x5EED;
@@ -189,7 +205,7 @@ mod tests {
             identifier: PersistentIdentifier { number },
             position: Position::new(CellKey::from_indices(indices).unwrap(), offset).unwrap(),
             velocity,
-            mass: 1.0,
+            mass_parameter: MassParameter::new(1.0).unwrap(),
         }
     }
 
@@ -210,7 +226,7 @@ mod tests {
             .collect()
     }
 
-    /// The bits of one body in the columns: identifier, key, offsets, velocity and mass.
+    /// The bits of one body in the columns: identifier, key, offsets, velocity and mass parameter.
     type BodyBits = (u64, u64, [u32; 3], [u64; 3], u32);
 
     fn column_bits(bodies: &Bodies) -> Vec<BodyBits> {
@@ -222,7 +238,9 @@ mod tests {
                     body.position.key().code(),
                     body.position.offset().map(f32::to_bits),
                     body.velocity.map(f64::to_bits),
-                    body.mass.to_bits(),
+                    body.mass_parameter
+                        .cubic_metres_per_square_second()
+                        .to_bits(),
                 )
             })
             .collect()
@@ -340,6 +358,19 @@ mod tests {
             update(1).draw(twins[0].identifier),
             update(1).draw(twins[1].identifier)
         );
+    }
+
+    /// CELL-3: the columns hold bodies, so they refuse a frame of leaf edge 2²⁵ m and accept 2²⁴ m.
+    #[test]
+    fn the_columns_refuse_a_frame_whose_leaf_edge_is_beyond_tolerance() {
+        let beyond = ReferenceFrame::new(LARGEST_LEAF_EDGE_EXPONENT + 1).unwrap();
+        assert_eq!(
+            Bodies::new(beyond, []),
+            Err(BodiesError::LeafEdgeBeyondTolerance)
+        );
+        let largest = ReferenceFrame::new(LARGEST_LEAF_EDGE_EXPONENT).unwrap();
+        assert_eq!(largest.leaf_edge().to_bits(), 16_777_216.0_f64.to_bits());
+        assert!(Bodies::new(largest, []).is_ok());
     }
 
     #[test]

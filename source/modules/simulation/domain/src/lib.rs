@@ -11,14 +11,6 @@ pub mod torus;
 
 use shared_kernel::{Date, Revision};
 
-/// The identifier that names one entity for the whole history of a universe: the key of the
-/// subject of its draws (ROUNDING-2). A generated member will take the key that POPULATION-5 gives
-/// it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PersistentIdentifier {
-    pub number: u64,
-}
-
 /// What a universe starts from (START-1). Only the empty universe exists yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Recipe {

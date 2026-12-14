@@ -20,17 +20,20 @@ pub const LEVELS: u32 = 21;
 pub const CELLS_PER_AXIS: u32 = 1 << LEVELS;
 /// The index of the cell whose lower corner is the origin of the frame, on each axis.
 pub const ORIGIN_INDEX: u32 = 1 << (LEVELS - 1);
-/// The exponent of the largest leaf edge, 2²⁴ m: the step of a binary32 offset, 2⁻²⁴ of the
-/// edge, is then the 1 m of TOLERANCE-POSITION (CELL-3). It is a maximum, not a target.
-pub const LARGEST_LEAF_EDGE_EXPONENT: i32 = 24;
+/// The exponent of the largest leaf edge that a frame accepts: 1002, since the frame spans 2²¹
+/// edges on either side of its origin, so a vector between two of its positions stays below
+/// 2¹⁰²³ m, a finite binary64 (`f64::MAX_EXP` is 1024). The 2⁴⁹ m edges of a galaxy frame, and
+/// the 2²¹ edges that span it, are far inside. CELL-3 bounds the frames that hold bodies far
+/// lower, and `Bodies::new` enforces it.
+const LARGEST_LEAF_EDGE_EXPONENT: i32 = f64::MAX_EXP - 1 - LEVELS as i32;
 /// The exponent of the smallest normal binary64, below which the edge in metres would lose bits.
 const SMALLEST_LEAF_EDGE_EXPONENT: i32 = f64::MIN_EXP - 1;
 
 /// Why a frame, a position or a move is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameError {
-    /// A leaf edge above 2²⁴ m, which would not hold its bodies to TOLERANCE-POSITION (CELL-3).
-    EdgeBeyondTolerance,
+    /// A leaf edge above the normal range of binary64 for the 2²¹ cells of an axis.
+    EdgeTooLarge,
     /// A leaf edge below the normal range of binary64.
     EdgeTooSmall,
     /// An index at or beyond the 2²¹ cells of an axis.
@@ -41,8 +44,8 @@ pub enum FrameError {
     LeavesTheFrame,
 }
 
-/// A reference frame that holds bodies: the edge of its leaf cells, and its place in the frame of
-/// its parent, if it has one.
+/// A reference frame, in which a container places its content, bodies or frames: the edge of its
+/// leaf cells, and its place in the frame of its parent, if it has one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ReferenceFrame {
     leaf_edge_exponent: i32,
@@ -51,11 +54,11 @@ pub struct ReferenceFrame {
 
 impl ReferenceFrame {
     /// A frame whose leaf cells have an edge of 2^`leaf_edge_exponent` metres, placed nowhere.
-    /// A frame of a galaxy, about 10²¹ m across, would need leaves of about 2⁴⁹ m: it holds its
-    /// bodies through nested frames, not directly.
+    /// A frame of a galaxy, about 10²¹ m across, needs leaves of about 2⁴⁹ m: it holds its
+    /// bodies through nested frames, not directly (CELL-3, which `Bodies::new` enforces).
     pub const fn new(leaf_edge_exponent: i32) -> Result<Self, FrameError> {
         if leaf_edge_exponent > LARGEST_LEAF_EDGE_EXPONENT {
-            Err(FrameError::EdgeBeyondTolerance)
+            Err(FrameError::EdgeTooLarge)
         } else if leaf_edge_exponent < SMALLEST_LEAF_EDGE_EXPONENT {
             Err(FrameError::EdgeTooSmall)
         } else {
@@ -322,12 +325,17 @@ mod tests {
     }
 
     #[test]
-    fn a_frame_refuses_a_leaf_edge_beyond_tolerance() {
+    fn a_frame_refuses_a_leaf_edge_beyond_the_range_of_binary64_not_beyond_tolerance() {
         assert_eq!(
             ReferenceFrame::new(LARGEST_LEAF_EDGE_EXPONENT + 1),
-            Err(FrameError::EdgeBeyondTolerance)
+            Err(FrameError::EdgeTooLarge)
         );
-        let frame = ReferenceFrame::new(LARGEST_LEAF_EDGE_EXPONENT).unwrap();
+        // The frame of a galaxy: leaves of 2³⁷ m, and 2²¹ of them stay finite in metres.
+        let galaxy = ReferenceFrame::new(37).unwrap();
+        assert!(galaxy.leaf_edge().is_normal());
+        let widest = ReferenceFrame::new(LARGEST_LEAF_EDGE_EXPONENT).unwrap();
+        assert!((widest.leaf_edge() * f64::from(CELLS_PER_AXIS)).is_finite());
+        let frame = ReferenceFrame::new(24).unwrap();
         assert_eq!(frame.leaf_edge().to_bits(), 16_777_216.0_f64.to_bits());
         assert_eq!(
             ReferenceFrame::new(-30).unwrap().leaf_edge(),
@@ -372,7 +380,7 @@ mod tests {
         const SCALE: f64 = 134_217_728.0; // 2²⁷
         let from = position([LAST - 1, ORIGIN_INDEX, 5], [0.3, 0.6, 0.1]);
         let to = position([LAST - 1_002, ORIGIN_INDEX - 1, 4], [0.7, 0.2, 0.9]);
-        let frame = ReferenceFrame::new(LARGEST_LEAF_EDGE_EXPONENT).unwrap();
+        let frame = ReferenceFrame::new(24).unwrap();
         let difference = from.difference(to);
         let metres = frame.difference_in_metres(from, to);
         let (from_indices, to_indices) = (from.key.indices(), to.key.indices());
