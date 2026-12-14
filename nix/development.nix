@@ -81,6 +81,18 @@ in
     # Without this, Wine logs every device that it lacks.
     WINEDEBUG = "-all";
 
+    # winit opens X11 and Wayland at run time rather than linking them, so the window of
+    # configurator-interactive finds their libraries here: the feature wayland-dlopen and the crate
+    # x11-dl, https://docs.rs/crate/winit/0.30.13/features
+    LD_LIBRARY_PATH = lib.makeLibraryPath [
+      pkgs.libx11
+      pkgs.libxcursor
+      pkgs.libxi
+      pkgs.libxkbcommon
+      pkgs.libxrandr
+      pkgs.wayland
+    ];
+
     # The advisory database that devenv.lock pins, for `check dependencies.advisories`.
     ADVISORY_DATABASE = inputs.advisory-db;
 
