@@ -81,15 +81,17 @@ where the gravity of the pair outweighs the tide of everything else.
 It follows from λ, the largest eigenvalue
 of the effective tidal tensor of everything else at P
 ([Renaud, Gieles and Boily, 2011][renaud-2011]);
-on a circular orbit of radius a around a point mass M,
-it is the Hill radius.
+on a circular orbit of radius a around a point mass M
+of mass parameter μ_M, it is the Hill radius.
 The specific energy ε of B relative to P
 tells whether the pair is bound.
+μ_P and μ_B are the mass parameters of P and B
+([notation](notation.md)).
 
 ```text
-r_t = (G (m_P + m_B) / λ)^(1/3)
-r_t = a ((m_P + m_B) / (3 M))^(1/3)    circular orbit around a point mass
-ε   = |v_B − v_P|² / 2 − G (m_P + m_B) / |r_B − r_P|
+r_t = ((μ_P + μ_B) / λ)^(1/3)
+r_t = a ((μ_P + μ_B) / (3 μ_M))^(1/3)    circular orbit around a point mass
+ε   = |v_B − v_P|² / 2 − (μ_P + μ_B) / |r_B − r_P|
 ```
 
 Where λ is zero or negative, no tide pulls the pair apart:

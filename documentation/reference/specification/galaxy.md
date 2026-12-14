@@ -169,7 +169,7 @@ of the [performance](performance.md) page.
 | TOLERANCE-FIELD | p99 ≤ 1 × 10⁻⁴ and sampled maximum ≤ 1 × 10⁻³, relative | The acceleration of well-conditioned targets |
 | TOLERANCE-CANCELLATION | 1 × 10⁻⁷ g₀, absolute | The acceleration where the reference acceleration is below 1 × 10⁻³ g₀ |
 | TOLERANCE-GALACTIC-ENERGY | 1 × 10⁻⁴, relative | The total energy of an isolated galaxy over one T₀, dark halo included |
-| TOLERANCE-GALACTIC-MOMENTUM | 1 × 10⁻⁸ each | The linear momentum, normalised by the initial sum of m\|v\|, and the angular momentum, normalised by the initial sum of m\|r × v\|, in the barycentric reference frame, over one T₀ |
+| TOLERANCE-GALACTIC-MOMENTUM | 1 × 10⁻⁸ each | The linear momentum, normalised by the initial sum of μ\|v\|, and the angular momentum, normalised by the initial sum of μ\|r × v\|, in the barycentric reference frame, over one T₀ |
 | TOLERANCE-EQUILIBRIUM | 1 %, in units of each initial radius | The change of the radii that enclose 10 %, 50 % and 90 % of the stellar mass, against the change of a converged baseline |
 
 | Identifier | Rule | Example |

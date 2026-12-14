@@ -14,6 +14,12 @@ unless a row below states another unit.
 | (GM)☉ | Nominal solar mass parameter | 1.327 124 4 × 10²⁰ m³ s⁻², exact | [IAU 2015 Resolution B3][iau-b3] |
 | (GM)⊕ | Nominal terrestrial mass parameter | 3.986 004 × 10¹⁴ m³ s⁻², exact | [IAU 2015 Resolution B3][iau-b3] |
 
+G appears in no formula of the simulation.
+The presentation uses it to convert a mass parameter
+into a mass in kilograms, and a mass in kilograms
+into a mass parameter
+([ADR 0038](../../decisions/0038-carry-the-mass-parameter-and-keep-g-in-the-presentation.md)).
+
 ## Units outside the International System
 
 | Symbol | Name | Value | Source |
@@ -28,7 +34,8 @@ unless a row below states another unit.
 
 | Symbol | Quantity | Unit |
 | --- | --- | --- |
-| m, M | Mass of a body | kg |
+| μ | Mass parameter of a body, the product G m | m³ s⁻² |
+| m, M | Mass of a body, as the presentation writes it | kg |
 | r | Position of a body | m |
 | d²r/dt² | Acceleration of a body | m s⁻² |
 | a | Semi-major axis of an orbit | m |
@@ -37,17 +44,27 @@ unless a row below states another unit.
 | E | Total energy of a group of bodies | J |
 | P | Total linear momentum of a group of bodies | kg m s⁻¹ |
 | L | Total angular momentum of a group of bodies | kg m² s⁻¹ |
+| E_μ | Total energy weighted by mass parameters, Σ ½ μ_i v_i² − Σ (i < j) μ_i μ_j / \|r_j − r_i\| | m⁵ s⁻⁴ |
+| P_μ | Total linear momentum weighted by mass parameters, Σ μ_i v_i | m⁴ s⁻³ |
+| L_μ | Total angular momentum weighted by mass parameters, Σ μ_i r_i × v_i | m⁵ s⁻³ |
 | b | Scale length of a Plummer model | m |
 | v_c(r) | Circular speed at radius r | m s⁻¹ |
 | T₀ | Period of a circular orbit at radius b of the spherical baseline | s |
-| g₀ | Acceleration scale G M / b² of the spherical baseline | m s⁻² |
+| g₀ | Acceleration scale μ / b² of the spherical baseline | m s⁻² |
 | t_e, t_r | Dates of emission and of reception of light | s |
 | x_E(t), x_O(t) | Positions of an emitter and of an observer at date t | m |
 | N | Number of numerical sources in a global computation | 1 |
 | p95, p99 | 95th and 99th percentiles of a distribution | Unit of the distribution |
 
 A subscript names the body or the object
-that a quantity belongs to: m_i is the mass of body i.
+that a quantity belongs to: μ_i is the mass parameter of body i.
+E_μ, P_μ and L_μ are G times E, P and L,
+so a relative comparison gives the same result in both units.
+A product μ_i μ_j of two solar mass parameters, about 1.8 × 10⁴⁰,
+exceeds the largest binary32,
+so these quantities accumulate in binary64.
+The simulation and the role carry the quantities weighted
+by mass parameters, and the presentation converts them.
 
 ## References
 

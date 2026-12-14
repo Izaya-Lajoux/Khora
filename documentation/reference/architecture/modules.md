@@ -149,7 +149,7 @@ No expected change of the product touches `toolchain`.
 
 | Field | Content |
 | --- | --- |
-| Definition | Turns the situation of a player into something to perceive and to act on, and keeps each offered order bound to its meaning until the player confirms it. |
+| Definition | Turns the situation of a player into something to perceive and to act on, and keeps each offered order bound to its meaning until the player confirms it. Its domain writes dates, paces and masses for the player, masses in kilograms with the uncertainty of G, and its drafts of orders turn a mass in kilograms into a mass parameter. |
 | Form | Module: the last question, orthogonal to the three other modules under PRESENTATION-1. |
 | Subdomain | Supporting subdomain. |
 | Template node | `presentation/` |
@@ -158,7 +158,7 @@ No expected change of the product touches `toolchain`.
 | Reads | Observations, offered orders, receipts and refusals, through its driven ports. |
 | Offers | `for-playing-sessions`. |
 | Requires | `for-observing-universes`, `for-issuing-orders`, `for-managing-sessions`. |
-| Invariants | Every submitted order means what the view offered ([ORDER-1][roles]); a change of focus grants nothing ([VIEWPOINT-1][observation]). |
+| Invariants | Every submitted order means what the view offered ([ORDER-1][roles]); a change of focus grants nothing ([VIEWPOINT-1][observation]); its domain alone holds G, and every order leaves in mass parameters ([GRAVITY-3][gravity], [ADR 0038](../../decisions/0038-carry-the-mass-parameter-and-keep-g-in-the-presentation.md)). |
 | Test of orthogonality | Its test suite passes against recorded observations and refusals, with no window. |
 | Open questions | Which information belongs on screen for each role? |
 | What would refute it | A change of device that alters what a player may do: that decision moves back to `role`. |
