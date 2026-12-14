@@ -30,7 +30,6 @@ pub fn run(session: &mut impl ForPlayingSessions) -> Result<(), EventLoopError> 
     let mut front = Front {
         session,
         window: None,
-        paused: false,
     };
     event_loop.run_app(&mut front)
 }
@@ -38,9 +37,6 @@ pub fn run(session: &mut impl ForPlayingSessions) -> Result<(), EventLoopError> 
 struct Front<'session, Session> {
     session: &'session mut Session,
     window: Option<Window>,
-    /// Whether the last request of this front end paused the session: the space bar asks for the
-    /// other one.
-    paused: bool,
 }
 
 impl<Session: ForPlayingSessions> Front<'_, Session> {
@@ -93,14 +89,7 @@ impl<Session: ForPlayingSessions> ApplicationHandler for Front<'_, Session> {
                     NamedKey::ArrowRight => Request::Pan(Direction::Right),
                     NamedKey::ArrowUp => Request::Pan(Direction::Up),
                     NamedKey::ArrowDown => Request::Pan(Direction::Down),
-                    NamedKey::Space => {
-                        self.paused = !self.paused;
-                        if self.paused {
-                            Request::Pause
-                        } else {
-                            Request::Resume
-                        }
-                    }
+                    NamedKey::Space => Request::TogglePause,
                     _ => return,
                 };
                 self.play(request);
