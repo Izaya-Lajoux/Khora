@@ -2,7 +2,7 @@
 //! (CLOCK-1). `Instant` reads a clock that never goes back:
 //! <https://doc.rust-lang.org/std/time/struct.Instant.html>
 
-use role_driving_port_for_running_sessions::{Elapsed, ForRunningSessions};
+use role_driving_port_for_running_sessions::{Elapsed, ForRunningSessions, Progress, Refusal};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -26,8 +26,14 @@ pub fn run(session: &impl ForRunningSessions, stopped: &AtomicBool) {
     let start = Instant::now();
     while !stopped.load(Ordering::Relaxed) {
         let nanoseconds = u64::try_from(start.elapsed().as_nanos()).unwrap_or(u64::MAX);
-        // Before a session starts, or on a refused reading, the next period tries again.
-        let _ = session.run(Elapsed { nanoseconds });
+        // Each outcome waits for the next period, which reads the clock again: before a session
+        // starts, after a reading that went back, or after the universe refused to advance. The
+        // clock has no one to report to, and the views show the date; the match names each
+        // refusal, so that a new one does not pass unseen.
+        match session.run(Elapsed { nanoseconds }) {
+            Ok(Progress { .. })
+            | Err(Refusal::NoSession | Refusal::Backwards | Refusal::NoUniverse) => {}
+        }
         std::thread::sleep(PERIOD);
     }
 }

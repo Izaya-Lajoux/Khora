@@ -2,7 +2,9 @@
 //! of the host.
 
 use role_domain::{ClockFault, Pace, Reading, Session};
-use role_driven_port_for_advancing_universes::{Advanced, ForAdvancingUniverses, StartingUniverse};
+use role_driven_port_for_advancing_universes::{
+    self as advancing, Advanced, ForAdvancingUniverses, StartingUniverse,
+};
 use role_driving_port_for_managing_sessions::{self as managing, ForManagingSessions};
 use role_driving_port_for_observing_universes::{
     self as observing, ForObservingUniverses, Observation,
@@ -59,9 +61,9 @@ impl<Universe: ForAdvancingUniverses> ForRunningSessions for Roles<Universe> {
         if owed > reached.date {
             // The empty universe always reaches the date owed; a refusal leaves the date
             // reached as it was, and the next reading asks again.
-            if let Ok(advanced) = universe.advance(owed) {
-                *reached = advanced;
-            }
+            *reached = universe
+                .advance(owed)
+                .map_err(|advancing::Refusal::NoUniverse| running::Refusal::NoUniverse)?;
         }
         Ok(Progress {
             date: reached.date,
