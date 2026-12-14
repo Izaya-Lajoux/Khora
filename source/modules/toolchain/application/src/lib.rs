@@ -3,7 +3,8 @@
 
 use toolchain_domain::architecture;
 use toolchain_domain::{
-    ARTIFACTS, Artifact, CHECKS, CargoTarget, Check, Repository, Subject, names_of,
+    ARTIFACTS, Artifact, CHECKS, CargoTarget, Check, Declarations, Member, Repository, Subject,
+    names_of,
 };
 use toolchain_driven_port_for_executing_jobs::{
     self as executing, ForExecutingJobs, Job, Outcome, Task,
@@ -44,6 +45,47 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
     }
 }
 
+impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Reporter, Workspaces>
+where
+    Workspaces: ForReadingWorkspaces,
+{
+    /// The toolchain of the repository that the declarations and the workspace at their root
+    /// make.
+    ///
+    /// # Errors
+    ///
+    /// A [`reading::ReadingError`] when the workspace cannot be read.
+    pub fn open(
+        executor: Executor,
+        changes: Changes,
+        reporter: Reporter,
+        workspaces: Workspaces,
+        declarations: Declarations,
+    ) -> Result<Self, reading::ReadingError> {
+        let workspace = workspaces.read(&declarations.root)?;
+        let members: Vec<Member> = workspace.packages.into_iter().map(member).collect();
+        let repository = Repository::new(declarations, &members);
+        Ok(Self::new(
+            executor, changes, reporter, workspaces, repository,
+        ))
+    }
+}
+
+/// A package of the workspace, as a member of the repository.
+fn member(package: reading::Package) -> Member {
+    Member {
+        name: package.name,
+        binaries: package.binaries,
+        benchmarks: package.benchmarks,
+        dependencies: package
+            .dependencies
+            .into_iter()
+            .filter(|dependency| dependency.in_workspace)
+            .map(|dependency| dependency.name)
+            .collect(),
+    }
+}
+
 /// A job of an operation: the verb and the subject that describe it, and what runs it.
 struct Step {
     verb: Verb,
@@ -54,7 +96,7 @@ struct Step {
 /// What runs a step: a job of the executor, or the rules of the template, which the toolchain
 /// evaluates itself through the port for-reading-workspaces (ADR 0018).
 enum Work {
-    Job(Job),
+    Job(Box<Job>),
     Architecture,
 }
 
@@ -262,13 +304,19 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
             let profile = subject.profiled.then(|| request.profile.unwrap_or(default));
             let filter = request.filter.clone().filter(|_| subject.runs_cases);
             let targets = axis(subject.per_target, &request.targets, &repository.targets);
+            // No artifact of the whole workspace holds the toolchain: ADR 0017.
+            let excluded = if verb == Verb::Build {
+                repository.toolchain_packages.clone()
+            } else {
+                Vec::new()
+            };
             for target in &targets {
                 for package in &packages {
                     for host in &hosts {
                         jobs.push(Step {
                             verb,
                             subject: subject.name.to_owned(),
-                            work: Work::Job(Job {
+                            work: Work::Job(Box::new(Job {
                                 task: task.clone(),
                                 target: target.clone(),
                                 package: package.clone(),
@@ -277,7 +325,12 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
                                 filter: filter.clone(),
                                 baseline: None,
                                 arguments: Vec::new(),
-                            }),
+                                excluded_packages: if package.is_none() {
+                                    excluded.clone()
+                                } else {
+                                    Vec::new()
+                                },
+                            })),
                         });
                     }
                 }
@@ -305,7 +358,7 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
         Ok(Step {
             verb: Verb::Run,
             subject: binary.name.clone(),
-            work: Work::Job(Job {
+            work: Work::Job(Box::new(Job {
                 task: Task::Run(binary.name.clone()),
                 target: Some(target.clone()),
                 package: Some(binary.package.clone()),
@@ -314,7 +367,8 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
                 filter: None,
                 baseline: None,
                 arguments: request.arguments.clone(),
-            }),
+                excluded_packages: Vec::new(),
+            })),
         })
     }
 
@@ -359,7 +413,7 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
             .map(|benchmark| Step {
                 verb: Verb::Bench,
                 subject: benchmark.name.clone(),
-                work: Work::Job(Job {
+                work: Work::Job(Box::new(Job {
                     task: Task::Bench(benchmark.name.clone()),
                     target: Some(target.clone()),
                     package: Some(benchmark.package.clone()),
@@ -368,7 +422,8 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
                     filter: request.filter.clone(),
                     baseline: request.baseline.clone().map(job_baseline),
                     arguments: Vec::new(),
-                }),
+                    excluded_packages: Vec::new(),
+                })),
             })
             .collect())
     }
@@ -379,7 +434,7 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
         Ok(Step {
             verb: Verb::Switch,
             subject: host.to_owned(),
-            work: Work::Job(Job {
+            work: Work::Job(Box::new(Job {
                 task: Task::Switch(host.to_owned()),
                 target: None,
                 package: None,
@@ -388,7 +443,8 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
                 filter: None,
                 baseline: None,
                 arguments: Vec::new(),
-            }),
+                excluded_packages: Vec::new(),
+            })),
         })
     }
 }

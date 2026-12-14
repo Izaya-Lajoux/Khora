@@ -3,7 +3,7 @@
 mod architecture;
 
 use toolchain_application::Toolchain;
-use toolchain_domain::{CargoTarget, Repository};
+use toolchain_domain::{CargoTarget, Declarations, Repository};
 use toolchain_driven_adapter_for_executing_jobs_test_double::RecordingExecutor;
 use toolchain_driven_adapter_for_inspecting_changes_test_double::FixedChanges;
 use toolchain_driven_adapter_for_reading_workspaces_test_double::FixedWorkspace;
@@ -11,7 +11,9 @@ use toolchain_driven_adapter_for_reporting_progress_test_double::RecordingReport
 use toolchain_driven_port_for_executing_jobs::{
     Artifact, Check, Fix, Job, Profile as JobProfile, Task,
 };
-use toolchain_driven_port_for_reading_workspaces::Workspace;
+use toolchain_driven_port_for_reading_workspaces::{
+    Dependency, DependencyKind, Package, ReadingError, Workspace,
+};
 use toolchain_driving_port_for_operating_repository::{
     ForOperatingRepository, Profile, Report, Request, UsageError, Verb,
 };
@@ -31,6 +33,7 @@ pub fn repository(benchmarks: Vec<CargoTarget>) -> Repository {
         }],
         benchmarks,
         hosts: vec!["workstation".to_owned()],
+        toolchain_packages: vec!["toolchain".to_owned()],
     }
 }
 
@@ -286,6 +289,105 @@ fn build_produces_the_binaries_for_every_target_in_release_by_default() {
         jobs.iter()
             .all(|job| job.profile == Some(JobProfile::Release))
     );
+}
+
+#[test]
+fn an_artifact_of_the_whole_workspace_leaves_the_toolchain_out() {
+    let executor = RecordingExecutor::default();
+    let whole = Request {
+        targets: vec![LINUX.to_owned()],
+        ..request(Verb::Build, &["binaries"])
+    };
+    operate(&whole, &executor).unwrap();
+    let one_package = Request {
+        packages: vec!["game".to_owned()],
+        ..whole
+    };
+    operate(&one_package, &executor).unwrap();
+    operate(&request(Verb::Check, &["lints.rust"]), &executor).unwrap();
+    let excluded: Vec<Vec<String>> = executor
+        .executed()
+        .into_iter()
+        .map(|job| job.excluded_packages)
+        .collect();
+    assert_eq!(
+        excluded,
+        [
+            vec!["toolchain".to_owned()],
+            Vec::new(),
+            Vec::new(),
+            Vec::new()
+        ]
+    );
+}
+
+#[test]
+fn open_reads_the_binaries_the_benchmarks_and_the_toolchain_from_the_workspace() {
+    let package = |name: &str, binaries: &[&str], benchmarks: &[&str], dependencies: &[&str]| {
+        let names = |names: &[&str]| names.iter().map(|&name| name.to_owned()).collect();
+        Package {
+            name: name.to_owned(),
+            path: format!("source/{name}"),
+            binaries: names(binaries),
+            benchmarks: names(benchmarks),
+            dependencies: dependencies
+                .iter()
+                .map(|&name| Dependency {
+                    name: name.to_owned(),
+                    kind: DependencyKind::Development,
+                    in_workspace: true,
+                })
+                .collect(),
+            allowed_external_packages: Some(Vec::new()),
+        }
+    };
+    let workspace = Workspace {
+        packages: vec![
+            package("engine", &[], &["orbits"], &[]),
+            package("game", &["game"], &[], &["engine"]),
+            package("tools", &[], &[], &["engine"]),
+            package("toolchain", &["toolchain"], &[], &["tools"]),
+        ],
+    };
+    let declarations = Declarations {
+        root: "/khora".to_owned(),
+        targets: vec![LINUX.to_owned()],
+        host_target: LINUX.to_owned(),
+        hosts: Vec::new(),
+        toolchain_package: "toolchain".to_owned(),
+    };
+    let executor = RecordingExecutor::default();
+    let reporter = RecordingReporter::default();
+    let toolchain = Toolchain::open(
+        &executor,
+        FixedChanges { uncommitted: false },
+        &reporter,
+        FixedWorkspace(Ok(workspace)),
+        declarations.clone(),
+    )
+    .unwrap();
+    toolchain.operate(&Request::new(Verb::Build)).unwrap();
+    toolchain.operate(&request(Verb::Run, &["game"])).unwrap();
+    toolchain.operate(&Request::new(Verb::Bench)).unwrap();
+    let jobs = executor.executed();
+    assert_eq!(jobs[0].excluded_packages, ["tools", "toolchain"]);
+    assert_eq!(jobs[1].task, Task::Run("game".to_owned()));
+    assert_eq!(jobs[2].task, Task::Bench("orbits".to_owned()));
+    assert_eq!(
+        toolchain
+            .operate(&request(Verb::Run, &["toolchain"]))
+            .unwrap_err()
+            .0,
+        "unknown binary `toolchain`; expected one of: game"
+    );
+    let unreadable = Toolchain::open(
+        &executor,
+        FixedChanges { uncommitted: false },
+        &reporter,
+        FixedWorkspace(Err(ReadingError("no manifest".to_owned()))),
+        declarations,
+    );
+    assert!(unreadable.is_err());
 }
 
 #[test]

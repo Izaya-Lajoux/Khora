@@ -92,6 +92,8 @@ pub struct Job {
     pub filter: Option<String>,
     pub baseline: Option<Baseline>,
     pub arguments: Vec<String>,
+    /// The packages that a job on the whole workspace leaves out.
+    pub excluded_packages: Vec<String>,
 }
 
 /// What a job produced.

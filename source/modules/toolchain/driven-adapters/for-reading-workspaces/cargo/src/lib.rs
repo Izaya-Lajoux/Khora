@@ -86,6 +86,23 @@ fn package(package: &Value, root: &str) -> Result<Package, ReadingError> {
             })
         })
         .collect::<Result<_, ReadingError>>()?;
+    // Each target names its kinds, such as bin, lib or bench:
+    // https://doc.rust-lang.org/cargo/commands/cargo-metadata.html#json-format
+    let targets = |kind: &str| {
+        package["targets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|target| {
+                target["kind"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|named| named == kind)
+            })
+            .map(|target| text(target, "name"))
+            .collect::<Result<Vec<_>, _>>()
+    };
     // Cargo copies the table package.metadata of each manifest into the field metadata:
     // https://doc.rust-lang.org/cargo/reference/manifest.html#the-metadata-table
     let allowed_external_packages =
@@ -100,6 +117,8 @@ fn package(package: &Value, root: &str) -> Result<Package, ReadingError> {
     Ok(Package {
         name: text(package, "name")?,
         path,
+        binaries: targets("bin")?,
+        benchmarks: targets("bench")?,
         dependencies,
         allowed_external_packages,
     })
@@ -111,12 +130,16 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn reads_the_paths_the_kinds_and_the_closed_lists() {
+    fn reads_the_paths_the_targets_the_kinds_and_the_closed_lists() {
         let metadata = json!({
             "workspace_root": "/khora",
             "packages": [{
                 "name": "toolchain-application",
                 "manifest_path": "/khora/source/modules/toolchain/application/Cargo.toml",
+                "targets": [
+                    { "name": "toolchain_application", "kind": ["lib"] },
+                    { "name": "frames", "kind": ["bench"] },
+                ],
                 "dependencies": [
                     { "name": "toolchain-domain", "kind": null, "path": "/khora/source/modules/toolchain/domain" },
                     { "name": "clap", "kind": "dev" },
@@ -125,6 +148,7 @@ mod tests {
             }, {
                 "name": "configurator-batch",
                 "manifest_path": "/khora/source/configurators/batch/Cargo.toml",
+                "targets": [{ "name": "configurator-batch", "kind": ["bin"] }],
                 "dependencies": [],
                 "metadata": null,
             }],
@@ -136,6 +160,8 @@ mod tests {
                 Package {
                     name: "toolchain-application".to_owned(),
                     path: "source/modules/toolchain/application".to_owned(),
+                    binaries: Vec::new(),
+                    benchmarks: vec!["frames".to_owned()],
                     dependencies: vec![
                         Dependency {
                             name: "toolchain-domain".to_owned(),
@@ -153,6 +179,8 @@ mod tests {
                 Package {
                     name: "configurator-batch".to_owned(),
                     path: "source/configurators/batch".to_owned(),
+                    binaries: vec!["configurator-batch".to_owned()],
+                    benchmarks: Vec::new(),
                     dependencies: Vec::new(),
                     allowed_external_packages: None,
                 },

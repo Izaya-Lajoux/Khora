@@ -252,7 +252,6 @@ dependencies = [
 name = "configurator-development"
 version = "0.1.0"
 dependencies = [
- "serde_json",
  "toolchain-application",
  "toolchain-domain",
  "toolchain-driven-adapter-for-executing-jobs-development-shell",

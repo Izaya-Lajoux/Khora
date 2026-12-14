@@ -15,6 +15,8 @@ fn package(name: &str, path: &str, dependencies: &[&str]) -> Package {
     Package {
         name: name.to_owned(),
         path: path.to_owned(),
+        binaries: Vec::new(),
+        benchmarks: Vec::new(),
         dependencies: dependencies
             .iter()
             .map(|&name| Dependency {
