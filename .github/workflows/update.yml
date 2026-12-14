@@ -22,12 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: develop # The work lands on develop before main.
           persist-credentials: false # The action below pushes with its own token.
       # devenv alone: devenv update enters no shell, so no Git hook gets installed.
       - uses: ./.github/actions/development-shell
       - run: devenv update
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
+          base: develop
           branch: update/devenv-lock
           delete-branch: true
           commit-message: "chore: update the inputs of devenv.lock"
