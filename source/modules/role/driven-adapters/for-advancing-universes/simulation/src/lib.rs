@@ -5,7 +5,9 @@ use role_driven_port_for_advancing_universes::{
     Advanced, ForAdvancingUniverses, Refusal, StartingUniverse,
 };
 use shared_kernel::Date;
-use simulation_driving_port_for_evolving_universes::{Committed, ForEvolvingUniverses, Recipe};
+use simulation_driving_port_for_evolving_universes::{
+    self as evolving, Committed, ForEvolvingUniverses, Recipe,
+};
 
 /// The simulation, as the roles see it.
 #[derive(Debug, Default)]
@@ -30,6 +32,8 @@ impl<Port: ForEvolvingUniverses> ForAdvancingUniverses for Simulation<Port> {
         self.0
             .advance(towards)
             .map(advanced)
-            .map_err(|refusal| Refusal(format!("{refusal:?}")))
+            .map_err(|refusal| match refusal {
+                evolving::Refusal::NoUniverse => Refusal::NoUniverse,
+            })
     }
 }

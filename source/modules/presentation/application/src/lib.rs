@@ -4,12 +4,23 @@
 
 use presentation_domain::{Direction, Viewpoint, written_date, written_pace};
 use presentation_driven_port_for_managing_sessions::{self as managing, ForManagingSessions};
-use presentation_driven_port_for_observing_universes::ForObservingUniverses;
+use presentation_driven_port_for_observing_universes::{self as observing, ForObservingUniverses};
 use presentation_driving_port_for_playing_sessions::{
     self as playing, ForPlayingSessions, Request, View,
 };
 
 const NANOSECONDS_PER_SECOND: u64 = 1_000_000_000;
+
+/// What the player reads while no session has started, and how to start one.
+const NO_SESSION: &str = "no session: start one in an empty universe";
+
+/// Why the roles refused a request about the session, in words for the player.
+const fn written_refusal(refusal: managing::Refusal) -> &'static str {
+    match refusal {
+        managing::Refusal::NoSession => NO_SESSION,
+        managing::Refusal::ZeroPace => "a pace of zero: pause instead",
+    }
+}
 
 /// The presentation of one front end.
 #[derive(Debug)]
@@ -66,7 +77,7 @@ where
                     )
                 },
             ],
-            Err(refusal) => vec![refusal.0],
+            Err(observing::Refusal::NoSession) => vec![NO_SESSION.to_owned()],
         };
         let mut lines = lines;
         lines.push(format!(
@@ -103,7 +114,7 @@ where
                 .managing
                 .manage(session_request)
                 .err()
-                .map(|refusal| refusal.0),
+                .map(|refusal| written_refusal(refusal).to_owned()),
             Ok(None) => None,
             Err(reason) => Some(reason),
         };

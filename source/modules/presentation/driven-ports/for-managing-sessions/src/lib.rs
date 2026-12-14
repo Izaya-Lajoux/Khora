@@ -9,9 +9,14 @@ pub enum Request {
     SetPace { nanoseconds_per_second: u64 },
 }
 
-/// Why the request was refused, in words for the player.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Refusal(pub String);
+/// Why the request was refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// No session has started.
+    NoSession,
+    /// A pace of zero: pausing is the request that stops the date.
+    ZeroPace,
+}
 
 /// Manages the session.
 pub trait ForManagingSessions {

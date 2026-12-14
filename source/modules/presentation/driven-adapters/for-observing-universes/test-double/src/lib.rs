@@ -24,14 +24,10 @@ impl ForObservingUniverses for RecordedObservations {
     fn observe(&self) -> Result<Observation, Refusal> {
         let mut remaining = self.remaining.borrow_mut();
         if remaining.len() > 1 {
-            remaining
-                .pop()
-                .unwrap_or_else(|| Err(Refusal("nothing recorded".to_owned())))
+            remaining.pop().unwrap_or(Err(Refusal::NoSession))
         } else {
-            remaining
-                .last()
-                .cloned()
-                .unwrap_or_else(|| Err(Refusal("nothing recorded".to_owned())))
+            // Nothing recorded: nothing to observe, as before a session.
+            remaining.last().cloned().unwrap_or(Err(Refusal::NoSession))
         }
     }
 }
