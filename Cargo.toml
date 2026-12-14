@@ -61,6 +61,9 @@ clap = { version = "4", default-features = false, features = [
   "std",
   "usage",
 ] }
+# DOP853 of Hairer, Nørsett and Wanner, the reference integrator that builds and checks the tori
+# (ADR 0037): https://srenevey.github.io/ode-solvers/
+ode_solvers = "0.6"
 serde_json = "1"
 winit = "0.30"
 presentation-application = { path = "source/modules/presentation/application" }

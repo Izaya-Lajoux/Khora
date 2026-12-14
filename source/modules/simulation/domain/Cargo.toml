@@ -7,9 +7,10 @@ authors.workspace = true
 
 [package.metadata.architecture]
 # The external packages that it may depend on, read by the architecture test: ADR 0019.
-allowed-external-packages = []
+allowed-external-packages = ["ode_solvers"]
 
 [dependencies]
+ode_solvers.workspace = true
 shared-kernel.workspace = true
 
 [lints]

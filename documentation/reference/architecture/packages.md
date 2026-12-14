@@ -153,7 +153,7 @@ The shared kernel and the three configurators make the other four.
 | Package | Depends on, in the repository | Closed list |
 | --- | --- | --- |
 | `shared-kernel` | nothing | empty |
-| `simulation-domain` | `shared-kernel` | empty |
+| `simulation-domain` | `shared-kernel` | `ode_solvers` |
 | `simulation-application` | its domain, its 3 ports, `shared-kernel`; in tests, its test double | empty |
 | `simulation-driving-port-for-evolving-universes` | `shared-kernel` | empty |
 | `simulation-driving-port-for-inspecting-universes` | `shared-kernel` | empty |
