@@ -45,25 +45,14 @@ where
     Observing: ForObservingUniverses,
     Managing: ForManagingSessions,
 {
-    /// The request to the roles that a request of the player makes, if it makes one.
-    fn session_request(&self, request: Request) -> Result<Option<managing::Request>, String> {
-        Ok(Some(match request {
-            Request::StartEmptyUniverse => managing::Request::StartEmptyUniverse,
-            Request::Pause => managing::Request::Pause,
-            Request::Resume => managing::Request::Resume,
-            // The roles hold whether the session is paused; with no session, they refuse the
-            // pause.
-            Request::TogglePause => match self.observing.observe() {
-                Ok(observation) if observation.paused => managing::Request::Resume,
-                Ok(_) | Err(observing::Refusal::NoSession) => managing::Request::Pause,
-            },
-            Request::SetPace { seconds_per_second } => managing::Request::SetPace {
-                nanoseconds_per_second: seconds_per_second
-                    .checked_mul(NANOSECONDS_PER_SECOND)
-                    .ok_or_else(|| format!("a pace of {seconds_per_second} seconds per second is beyond what a pace can hold"))?,
-            },
-            Request::Pan(_) | Request::Look => return Ok(None),
-        }))
+    /// The request that the session asks of the roles, with the refusal of the roles as feedback.
+    fn manage(&self, request: managing::Request) -> View {
+        let feedback = self
+            .managing
+            .manage(request)
+            .err()
+            .map(|refusal| written_refusal(refusal).to_owned());
+        self.view(feedback)
     }
 
     fn view(&self, feedback: Option<String>) -> View {
@@ -107,23 +96,37 @@ where
     Managing: ForManagingSessions,
 {
     fn play(&mut self, request: Request) -> View {
-        if let Request::Pan(direction) = request {
-            self.viewpoint = self.viewpoint.panned(match direction {
-                playing::Direction::Left => Direction::Left,
-                playing::Direction::Right => Direction::Right,
-                playing::Direction::Up => Direction::Up,
-                playing::Direction::Down => Direction::Down,
-            });
+        match request {
+            // A change of viewpoint reaches no role (VIEWPOINT-1).
+            Request::Pan(direction) => {
+                self.viewpoint = self.viewpoint.panned(match direction {
+                    playing::Direction::Left => Direction::Left,
+                    playing::Direction::Right => Direction::Right,
+                    playing::Direction::Up => Direction::Up,
+                    playing::Direction::Down => Direction::Down,
+                });
+                self.view(None)
+            }
+            Request::Look => self.view(None),
+            Request::StartEmptyUniverse => self.manage(managing::Request::StartEmptyUniverse),
+            Request::Pause => self.manage(managing::Request::Pause),
+            Request::Resume => self.manage(managing::Request::Resume),
+            // The roles hold whether the session is paused; with no session, they refuse the
+            // pause.
+            Request::TogglePause => self.manage(match self.observing.observe() {
+                Ok(observation) if observation.paused => managing::Request::Resume,
+                Ok(_) | Err(observing::Refusal::NoSession) => managing::Request::Pause,
+            }),
+            Request::SetPace { seconds_per_second } => {
+                match seconds_per_second.checked_mul(NANOSECONDS_PER_SECOND) {
+                    Some(nanoseconds_per_second) => self.manage(managing::Request::SetPace {
+                        nanoseconds_per_second,
+                    }),
+                    None => self.view(Some(format!(
+                        "a pace of {seconds_per_second} seconds per second is beyond what a pace can hold"
+                    ))),
+                }
+            }
         }
-        let feedback = match self.session_request(request) {
-            Ok(Some(session_request)) => self
-                .managing
-                .manage(session_request)
-                .err()
-                .map(|refusal| written_refusal(refusal).to_owned()),
-            Ok(None) => None,
-            Err(reason) => Some(reason),
-        };
-        self.view(feedback)
     }
 }
