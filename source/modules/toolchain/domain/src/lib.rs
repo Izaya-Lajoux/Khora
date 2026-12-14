@@ -7,4 +7,4 @@ mod catalog;
 mod repository;
 
 pub use catalog::{ARTIFACTS, Artifact, CHECKS, Check, Subject, names_of};
-pub use repository::{CargoTarget, Repository};
+pub use repository::{CargoTarget, Declarations, Member, Repository};

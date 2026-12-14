@@ -13,31 +13,13 @@ use toolchain_driven_port_for_executing_jobs::{
 };
 
 /// Runs every command from the root of the repository, where the scripts of the shell start it.
-#[derive(Clone, Debug, Default)]
-pub struct DevelopmentShell {
-    /// The packages of the toolchain: tools of the repository, not artifacts of the project.
-    toolchain_packages: Vec<String>,
-}
-
-impl DevelopmentShell {
-    pub fn new(toolchain_packages: Vec<String>) -> Self {
-        Self { toolchain_packages }
-    }
-
-    /// Leaves the toolchain out of an artifact of the whole workspace.
-    fn exclude_toolchain(&self, command: &mut Command, job: &Job) {
-        if job.package.is_none() {
-            for package in &self.toolchain_packages {
-                command.args(["--exclude", package]);
-            }
-        }
-    }
-}
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DevelopmentShell;
 
 impl ForExecutingJobs for DevelopmentShell {
     fn execute(&self, job: &Job) -> Outcome {
         match &job.task {
-            Task::Build(artifact) => self.build(*artifact, job),
+            Task::Build(artifact) => build(*artifact, job),
             Task::Check(check) => self::check(*check, job),
             Task::Fix(fix) => logged(self::fix(*fix, job)),
             // What the binary or the benchmark prints is the result of run and bench.
@@ -61,36 +43,33 @@ impl ForExecutingJobs for DevelopmentShell {
     }
 }
 
-impl DevelopmentShell {
-    fn build(&self, artifact: Artifact, job: &Job) -> Outcome {
-        match artifact {
-            Artifact::Binaries => {
-                let mut command = cargo("build", job, ["--message-format=json-render-diagnostics"]);
-                self.exclude_toolchain(&mut command, job);
-                build_binaries(command)
-            }
-            Artifact::Documentation => {
-                let mut command = cargo("doc", job, ["--no-deps"]);
-                self.exclude_toolchain(&mut command, job);
-                with_artifact(captured(vec![command]), &target_directory().join("doc"))
-            }
-            Artifact::Licenses => {
-                let page = target_directory().join("licenses.html");
-                // --frozen keeps cargo-about off the network; --fail stops on a license that it
-                // cannot read. about.toml and about.hbs set the rest.
-                let mut command = tool(
-                    "cargo",
-                    ["about", "generate", "about.hbs", "--frozen", "--fail"],
-                );
-                command.arg("--output-file").arg(&page);
-                with_artifact(captured(vec![fetch(), command]), &page)
-            }
-            Artifact::Hosts => {
-                let (outcome, system) = build_host_of(job);
-                match system {
-                    Some(system) => with_artifact(outcome, Path::new(&system)),
-                    None => outcome,
-                }
+fn build(artifact: Artifact, job: &Job) -> Outcome {
+    match artifact {
+        Artifact::Binaries => build_binaries(cargo(
+            "build",
+            job,
+            ["--message-format=json-render-diagnostics"],
+        )),
+        Artifact::Documentation => with_artifact(
+            captured(vec![cargo("doc", job, ["--no-deps"])]),
+            &target_directory().join("doc"),
+        ),
+        Artifact::Licenses => {
+            let page = target_directory().join("licenses.html");
+            // --frozen keeps cargo-about off the network; --fail stops on a license that it
+            // cannot read. about.toml and about.hbs set the rest.
+            let mut command = tool(
+                "cargo",
+                ["about", "generate", "about.hbs", "--frozen", "--fail"],
+            );
+            command.arg("--output-file").arg(&page);
+            with_artifact(captured(vec![fetch(), command]), &page)
+        }
+        Artifact::Hosts => {
+            let (outcome, system) = build_host_of(job);
+            match system {
+                Some(system) => with_artifact(outcome, Path::new(&system)),
+                None => outcome,
             }
         }
     }
@@ -454,6 +433,9 @@ fn cargo_with<'argument>(
         Some(package) => command.args(["--package", package]),
         None => command.arg("--workspace"),
     };
+    for package in &job.excluded_packages {
+        command.args(["--exclude", package]);
+    }
     command.args(arguments);
     command
 }

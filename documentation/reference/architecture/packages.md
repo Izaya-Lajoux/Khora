@@ -206,7 +206,7 @@ The shared kernel and the three configurators make the other four.
 | `toolchain-driven-adapter-for-reading-workspaces-test-double` | its port | empty |
 | `toolchain-driven-adapter-for-reporting-progress-terminal` | its port | empty |
 | `toolchain-driven-adapter-for-reporting-progress-test-double` | its port | empty |
-| `configurator-development` | the 12 packages that it connects | `serde_json` |
+| `configurator-development` | the 12 packages that it connects | empty |
 | `configurator-interactive` | the 30 packages that it connects | `ash` |
 | `configurator-batch` | the 29 packages that it connects | empty |
 
