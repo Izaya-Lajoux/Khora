@@ -27,6 +27,9 @@ skip = [
   { crate = "windows-sys@0.101.0", reason = "polling, for winit" },
   { crate = "windows-link@0.101.0", reason = "windows-sys 0.101, for winit" },
   { crate = "syn@2.0.119", reason = "thiserror 1, num_enum and zerocopy, for winit" },
+  # ode_solvers 0.6 takes thiserror 2.
+  { crate = "thiserror@1.0.69", reason = "calloop, smithay-client-toolkit, for winit" },
+  { crate = "thiserror-impl@1.0.69", reason = "thiserror 1, for winit" },
 ]
 skip-tree = []
 

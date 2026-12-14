@@ -1,4 +1,7 @@
-//! The domain of the simulation: the universe and its timeline.
+//! The domain of the simulation: the universe and its timeline, and the tori of the galactic
+//! populations.
+
+pub mod torus;
 
 use shared_kernel::{Date, Revision};
 
