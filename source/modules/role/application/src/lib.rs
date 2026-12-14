@@ -59,11 +59,11 @@ impl<Universe: ForAdvancingUniverses> ForRunningSessions for Roles<Universe> {
         // While paused, nothing is owed beyond the date reached, so the universe is not called
         // at all (PACE-6).
         if owed > reached.date {
-            // The empty universe always reaches the date owed; a refusal leaves the date
-            // reached as it was, and the next reading asks again.
-            *reached = universe
-                .advance(owed)
-                .map_err(|advancing::Refusal::NoUniverse| running::Refusal::NoUniverse)?;
+            // A refusal leaves the date reached as it was, and the next reading asks again.
+            *reached = universe.advance(owed).map_err(|refusal| match refusal {
+                advancing::Refusal::NoUniverse => running::Refusal::NoUniverse,
+                advancing::Refusal::UnsafeStep => running::Refusal::UnsafeStep,
+            })?;
         }
         Ok(Progress {
             date: reached.date,
@@ -79,7 +79,14 @@ impl<Universe: ForAdvancingUniverses> ForManagingSessions for Roles<Universe> {
         let State { universe, session } = &mut *state;
         let (session, reached) = match request {
             managing::Request::Start(managing::StartingUniverse::Empty) => {
-                let started = universe.start(StartingUniverse::Empty);
+                // The roles offer only the empty universe, which no universe refuses (START-1):
+                // the contract of for-advancing-universes, in the tests of configurator-batch,
+                // holds the simulation and its test double to it.
+                let started = universe
+                    .start(StartingUniverse::Empty)
+                    .unwrap_or_else(|unfit| {
+                        unreachable!("the empty universe was refused: {unfit:?}")
+                    });
                 session.insert((
                     Session::new(started.date, started.unit_nanoseconds),
                     started,

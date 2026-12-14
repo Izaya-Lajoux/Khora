@@ -259,7 +259,10 @@ dependencies = [
  "role-application",
  "role-driven-adapter-for-advancing-universes-simulation",
  "role-driven-adapter-for-advancing-universes-test-double",
+ "role-driven-adapter-for-reading-universes-simulation",
+ "role-driven-adapter-for-reading-universes-test-double",
  "role-driven-port-for-advancing-universes",
+ "role-driven-port-for-reading-universes",
  "role-driving-adapter-for-running-sessions-monotonic-clock",
  "role-driving-port-for-running-sessions",
  "shared-kernel",
@@ -1400,7 +1403,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "role-driven-adapter-for-reading-universes-simulation"
+version = "0.1.0"
+dependencies = [
+ "role-driven-port-for-reading-universes",
+ "simulation-driving-port-for-inspecting-universes",
+]
+
+[[package]]
+name = "role-driven-adapter-for-reading-universes-test-double"
+version = "0.1.0"
+dependencies = [
+ "role-driven-port-for-reading-universes",
+ "shared-kernel",
+]
+
+[[package]]
 name = "role-driven-port-for-advancing-universes"
+version = "0.1.0"
+dependencies = [
+ "shared-kernel",
+]
+
+[[package]]
+name = "role-driven-port-for-reading-universes"
 version = "0.1.0"
 dependencies = [
  "shared-kernel",
@@ -1606,6 +1632,7 @@ dependencies = [
  "shared-kernel",
  "simulation-domain",
  "simulation-driving-port-for-evolving-universes",
+ "simulation-driving-port-for-inspecting-universes",
 ]
 
 [[package]]
@@ -1618,6 +1645,13 @@ dependencies = [
 
 [[package]]
 name = "simulation-driving-port-for-evolving-universes"
+version = "0.1.0"
+dependencies = [
+ "shared-kernel",
+]
+
+[[package]]
+name = "simulation-driving-port-for-inspecting-universes"
 version = "0.1.0"
 dependencies = [
  "shared-kernel",

@@ -1,12 +1,13 @@
 //! The connector from the roles to the simulation: translates each request of the roles into
-//! one request of the driving port for-evolving-universes (DEPENDENCY-4).
+//! one request of the driving port for-evolving-universes, and each refusal of the simulation
+//! into one refusal of the roles (DEPENDENCY-4).
 
 use role_driven_port_for_advancing_universes::{
-    Advanced, ForAdvancingUniverses, Refusal, StartingUniverse,
+    Advanced, ForAdvancingUniverses, Refusal, StartingUniverse, UnfitUniverse,
 };
 use shared_kernel::Date;
 use simulation_driving_port_for_evolving_universes::{
-    self as evolving, Committed, ForEvolvingUniverses, Recipe,
+    self as evolving, Committed, ForEvolvingUniverses, Recipe, UnfitRecipe,
 };
 
 /// The simulation, as the roles see it.
@@ -21,18 +22,38 @@ fn advanced(committed: Committed) -> Advanced {
     }
 }
 
-/// The roles start only the empty universe, which the simulation never refuses and which owes no
-/// step, so neither a recipe refused nor a step refused can reach them. The roles will name both
-/// once they offer a universe with bodies.
+const fn recipe(universe: StartingUniverse) -> Recipe {
+    match universe {
+        StartingUniverse::Empty => Recipe::Empty,
+        StartingUniverse::TwoBody {
+            primary,
+            secondary,
+            semi_major_axis,
+            eccentricity,
+            seed,
+        } => Recipe::TwoBody {
+            primary,
+            secondary,
+            semi_major_axis,
+            eccentricity,
+            seed,
+        },
+    }
+}
+
+const fn unfit(unfit: UnfitRecipe) -> UnfitUniverse {
+    match unfit {
+        UnfitRecipe::EccentricityOutsideTheEllipse => UnfitUniverse::EccentricityOutsideTheEllipse,
+        UnfitRecipe::SemiMajorAxisNotPositive => UnfitUniverse::SemiMajorAxisNotPositive,
+        UnfitRecipe::NoMassParameter => UnfitUniverse::NoMassParameter,
+        UnfitRecipe::OrbitBeyondTheFrame => UnfitUniverse::OrbitBeyondTheFrame,
+        UnfitRecipe::StepBelowTheUnit => UnfitUniverse::StepBelowTheUnit,
+    }
+}
+
 impl<Port: ForEvolvingUniverses> ForAdvancingUniverses for Simulation<Port> {
-    fn start(&mut self, universe: StartingUniverse) -> Advanced {
-        let recipe = match universe {
-            StartingUniverse::Empty => Recipe::Empty,
-        };
-        self.0.start(recipe).map_or_else(
-            |refusal| unreachable!("the simulation refused the empty universe: {refusal:?}"),
-            advanced,
-        )
+    fn start(&mut self, universe: StartingUniverse) -> Result<Advanced, UnfitUniverse> {
+        self.0.start(recipe(universe)).map(advanced).map_err(unfit)
     }
 
     fn advance(&mut self, towards: Date) -> Result<Advanced, Refusal> {
@@ -41,9 +62,7 @@ impl<Port: ForEvolvingUniverses> ForAdvancingUniverses for Simulation<Port> {
             .map(advanced)
             .map_err(|refusal| match refusal {
                 evolving::Refusal::NoUniverse => Refusal::NoUniverse,
-                evolving::Refusal::UnfitRecipe(_) | evolving::Refusal::UnsafeStep => {
-                    unreachable!("the empty universe refused a step: {refusal:?}")
-                }
+                evolving::Refusal::UnsafeStep => Refusal::UnsafeStep,
             })
     }
 }

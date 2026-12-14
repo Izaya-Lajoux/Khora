@@ -32,7 +32,9 @@ pub fn run(session: &impl ForRunningSessions, stopped: &AtomicBool) {
         // refusal, so that a new one does not pass unseen.
         match session.run(Elapsed { nanoseconds }) {
             Ok(Progress { .. })
-            | Err(Refusal::NoSession | Refusal::Backwards | Refusal::NoUniverse) => {}
+            | Err(
+                Refusal::NoSession | Refusal::Backwards | Refusal::NoUniverse | Refusal::UnsafeStep,
+            ) => {}
         }
         std::thread::sleep(PERIOD);
     }

@@ -104,11 +104,7 @@ fn a_recipe_that_the_simulation_cannot_hold_is_refused() {
         (solar(1_000.0, 0.0), UnfitRecipe::StepBelowTheUnit),
     ];
     for (recipe, unfit) in refused {
-        assert_eq!(
-            simulation.start(recipe),
-            Err(Refusal::UnfitRecipe(unfit)),
-            "{recipe:?}"
-        );
+        assert_eq!(simulation.start(recipe), Err(unfit), "{recipe:?}");
     }
     assert_eq!(simulation.advance(Date { units: 0 }), Ok(started));
 }

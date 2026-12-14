@@ -19,7 +19,10 @@ members = [
   "source/modules/role/domain",
   "source/modules/role/driven-adapters/for-advancing-universes/simulation",
   "source/modules/role/driven-adapters/for-advancing-universes/test-double",
+  "source/modules/role/driven-adapters/for-reading-universes/simulation",
+  "source/modules/role/driven-adapters/for-reading-universes/test-double",
   "source/modules/role/driven-ports/for-advancing-universes",
+  "source/modules/role/driven-ports/for-reading-universes",
   "source/modules/role/driving-adapters/for-running-sessions/monotonic-clock",
   "source/modules/role/driving-ports/for-managing-sessions",
   "source/modules/role/driving-ports/for-observing-universes",
@@ -27,6 +30,7 @@ members = [
   "source/modules/simulation/application",
   "source/modules/simulation/domain",
   "source/modules/simulation/driving-ports/for-evolving-universes",
+  "source/modules/simulation/driving-ports/for-inspecting-universes",
   "source/modules/toolchain/application",
   "source/modules/toolchain/domain",
   "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell",
@@ -81,7 +85,10 @@ role-application = { path = "source/modules/role/application" }
 role-domain = { path = "source/modules/role/domain" }
 role-driven-adapter-for-advancing-universes-simulation = { path = "source/modules/role/driven-adapters/for-advancing-universes/simulation" }
 role-driven-adapter-for-advancing-universes-test-double = { path = "source/modules/role/driven-adapters/for-advancing-universes/test-double" }
+role-driven-adapter-for-reading-universes-simulation = { path = "source/modules/role/driven-adapters/for-reading-universes/simulation" }
+role-driven-adapter-for-reading-universes-test-double = { path = "source/modules/role/driven-adapters/for-reading-universes/test-double" }
 role-driven-port-for-advancing-universes = { path = "source/modules/role/driven-ports/for-advancing-universes" }
+role-driven-port-for-reading-universes = { path = "source/modules/role/driven-ports/for-reading-universes" }
 role-driving-adapter-for-running-sessions-monotonic-clock = { path = "source/modules/role/driving-adapters/for-running-sessions/monotonic-clock" }
 role-driving-port-for-managing-sessions = { path = "source/modules/role/driving-ports/for-managing-sessions" }
 role-driving-port-for-observing-universes = { path = "source/modules/role/driving-ports/for-observing-universes" }
@@ -90,6 +97,7 @@ shared-kernel = { path = "source/shared-kernel" }
 simulation-application = { path = "source/modules/simulation/application" }
 simulation-domain = { path = "source/modules/simulation/domain" }
 simulation-driving-port-for-evolving-universes = { path = "source/modules/simulation/driving-ports/for-evolving-universes" }
+simulation-driving-port-for-inspecting-universes = { path = "source/modules/simulation/driving-ports/for-inspecting-universes" }
 toolchain-application = { path = "source/modules/toolchain/application" }
 toolchain-domain = { path = "source/modules/toolchain/domain" }
 toolchain-driven-adapter-for-executing-jobs-development-shell = { path = "source/modules/toolchain/driven-adapters/for-executing-jobs/development-shell" }

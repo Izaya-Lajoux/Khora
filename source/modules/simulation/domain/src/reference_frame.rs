@@ -13,6 +13,7 @@
 //! a walk of the tree but not to precision.
 
 use crate::rounding::round_stochastically;
+use shared_kernel::{ExactPosition, PersistentIdentifier};
 
 /// The levels of the octree of a frame: 21 bits of index on each of three axes fill 63 bits.
 pub const LEVELS: u32 = 21;
@@ -180,6 +181,14 @@ const fn compact(code: u64) -> u32 {
 
 /// A position in a frame: the key of its leaf cell, and its offset in the cell on each axis, in
 /// units of the edge (CELL-1).
+///
+/// The type holds its invariant: a key of at most 63 bits and every offset in [0, 1), −0 counted
+/// as 0. Its fields are private to this module, and the three functions that build one check
+/// both: `new` its offsets, `translated` and `drifted_with` their key through
+/// `CellKey::from_indices`, which refuses an index of 2²¹ or more, and `drifted_with` its offsets,
+/// which it carries into the next cell when they round to 1, and refuses when not finite;
+/// `translated` keeps an offset already checked. `CellKey` keeps its code private, built only by
+/// `from_indices`, so a code holds 3 × 21 bits.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Position {
     key: CellKey,
@@ -202,6 +211,17 @@ impl Position {
 
     pub const fn offset(self) -> [f32; 3] {
         self.offset
+    }
+
+    /// The position in bits, as an answer of the simulation carries it: in the frame of the
+    /// container `frame`, whose leaf edge is 2^`leaf_edge_exponent` m. Only this direction exists:
+    /// an exact position never becomes a position again, so nothing that a reader holds enters a
+    /// computation (POSITION-3). An offset of −0, which `Position::new` accepts as 0, leaves as
+    /// +0: adding +0 turns −0 into +0 and keeps every other value, IEEE 754-2019, section 6.3.
+    pub fn exact(self, frame: PersistentIdentifier, leaf_edge_exponent: i32) -> ExactPosition {
+        let offset_bits = self.offset.map(|each| (each + 0.0).to_bits());
+        ExactPosition::new(frame, leaf_edge_exponent, self.key.code(), offset_bits)
+            .expect("the invariant of `Position`: a key of 63 bits, offsets in [0, 1)")
     }
 
     /// The vector from `to` to `self`, in edges of a leaf cell (CELL-2): the indices subtract in
@@ -364,6 +384,21 @@ mod tests {
         }
         let parent = position([ORIGIN_INDEX + 5, ORIGIN_INDEX, ORIGIN_INDEX - 2], [0.5; 3]);
         assert_eq!(frame.placed_at(parent).placement(), Some(parent));
+    }
+
+    /// The exact position keeps the code and the bits of the offsets, −0 as +0.
+    #[test]
+    fn a_position_leaves_as_its_code_and_the_bits_of_its_offsets() {
+        let frame = PersistentIdentifier { number: 3 };
+        let start = position([ORIGIN_INDEX, 7, LAST], [-0.0, 0.125, 0.999_999_9]);
+        let exact = start.exact(frame, 20);
+        assert_eq!(exact.frame(), frame);
+        assert_eq!(exact.leaf_edge_exponent(), 20);
+        assert_eq!(exact.cell_code(), start.key.code());
+        assert_eq!(
+            exact.offset_bits(),
+            [0.0, 0.125, 0.999_999_9_f32].map(f32::to_bits)
+        );
     }
 
     #[test]

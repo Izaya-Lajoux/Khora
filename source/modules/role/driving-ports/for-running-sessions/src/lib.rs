@@ -29,6 +29,9 @@ pub enum Refusal {
     /// The universe refused to advance, since none has started: the date reached stays, and
     /// the next reading asks again.
     NoUniverse,
+    /// The universe could not take a step towards the date owed: the date reached stays, and
+    /// the next reading asks again.
+    UnsafeStep,
 }
 
 /// Runs the session at the pace that its player asked for.
