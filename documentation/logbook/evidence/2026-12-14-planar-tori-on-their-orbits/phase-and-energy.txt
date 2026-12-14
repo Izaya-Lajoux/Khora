@@ -1,0 +1,31 @@
+
+running 2 tests
+e = 0.05, from 0 radian: harmonics 2, 2, 4; residual 1.6e-9, 9.6e-9; phase 2.58e-4 degree; energy 1.94e-8
+e = 0.05, from 1 radian: harmonics 2, 2, 4; residual 1.6e-9, 9.6e-9; phase 1.31e-4 degree; energy 1.94e-8
+e = 0.10, from 0 radian: harmonics 3, 2, 5; residual 1.2e-8, 7.5e-8; phase 1.30e-3 degree; energy 8.34e-8
+e = 0.10, from 1 radian: harmonics 3, 2, 5; residual 1.2e-8, 7.5e-8; phase 2.76e-4 degree; energy 8.34e-8
+e = 0.20, from 0 radian: harmonics 4, 4, 6; residual 8.5e-9, 7.8e-8; phase 3.28e-3 degree; energy 1.71e-7
+e = 0.20, from 1 radian: harmonics 4, 4, 6; residual 8.5e-9, 7.8e-8; phase 4.58e-4 degree; energy 1.71e-7
+e = 0.30, from 0 radian: harmonics 5, 5, 8; residual 3.2e-9, 4.0e-8; phase 1.39e-3 degree; energy 5.91e-8
+e = 0.30, from 1 radian: harmonics 5, 5, 8; residual 3.2e-9, 4.0e-8; phase 6.95e-5 degree; energy 5.92e-8
+e = 0.50, from 0 radian: harmonics 7, 6, 11; residual 2.0e-9, 4.2e-8; phase 7.06e-4 degree; energy 1.07e-7
+e = 0.50, from 1 radian: harmonics 7, 6, 11; residual 2.0e-9, 4.2e-8; phase 1.42e-3 degree; energy 1.07e-7
+e = 0.70, from 0 radian: harmonics 9, 8, 15; residual 1.6e-9, 6.1e-8; phase 2.40e-3 degree; energy 1.74e-7
+e = 0.70, from 1 radian: harmonics 9, 8, 15; residual 1.6e-9, 6.1e-8; phase 1.40e-4 degree; energy 1.74e-7
+e = 0.90, from 0 radian: harmonics 15, 12, 27; residual 2.9e-10, 4.0e-8; phase 5.20e-2 degree; energy 1.42e-7
+e = 0.90, from 1 radian: harmonics 15, 12, 27; residual 2.9e-10, 4.0e-8; phase 2.95e-4 degree; energy 1.36e-7
+.e = 0.05: energy 1.94e-8 at the radial angle 1.2168
+e = 0.10: energy 8.34e-8 at the radial angle 0.0000
+e = 0.20: energy 1.71e-7 at the radial angle 0.0000
+e = 0.30: energy 5.92e-8 at the radial angle 0.2554
+e = 0.50: energy 1.07e-7 at the radial angle 0.2700
+e = 0.70: energy 1.74e-7 at the radial angle 6.1543
+e = 0.90: energy 1.42e-7 at the radial angle 6.2548
+.
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.12s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
