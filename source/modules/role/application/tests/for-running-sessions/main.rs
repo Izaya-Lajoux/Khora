@@ -64,9 +64,18 @@ fn a_paused_session_asks_nothing_of_the_universe() {
 
 #[test]
 fn a_refused_advance_keeps_the_date_reached_and_the_next_reading_asks_again() {
-    let roles = started(ScriptedUniverse::refusing());
+    let universe = ScriptedUniverse::refusing();
+    let requests = universe.requests();
+    let roles = started(universe);
     roles.run(at(0)).unwrap();
-    assert_eq!(roles.run(at(1)).unwrap().date, Date { units: 0 });
+    for seconds in [1, 2] {
+        assert_eq!(roles.run(at(seconds)), Err(Refusal::NoUniverse));
+    }
+    assert_eq!(
+        roles.manage(Request::Pause).unwrap().date,
+        Date { units: 0 }
+    );
+    assert_eq!(requests.lock().unwrap().len(), 3);
 }
 
 #[test]

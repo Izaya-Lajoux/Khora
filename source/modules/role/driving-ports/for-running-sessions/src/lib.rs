@@ -26,6 +26,9 @@ pub enum Refusal {
     NoSession,
     /// The reading comes before the previous one.
     Backwards,
+    /// The universe refused to advance, since none has started: the date reached stays, and
+    /// the next reading asks again.
+    NoUniverse,
 }
 
 /// Runs the session at the pace that its player asked for.
