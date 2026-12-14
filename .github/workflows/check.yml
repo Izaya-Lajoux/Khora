@@ -3,9 +3,11 @@
 name: Check
 
 on:
-  # Once for each change: a pull request is the only way into main,
-  # and the pre-push hook has already run the same command on the branch.
+  # Once for each change: work lands on develop by a push, and main takes develop by a pull request.
+  # The pre-push hook has already run the same command on the branch.
   pull_request:
+  push:
+    branches: [develop]
 
 permissions:
   contents: read
