@@ -75,29 +75,37 @@ impl<Universe: ForAdvancingUniverses> ForManagingSessions for Roles<Universe> {
     fn manage(&self, request: managing::Request) -> Result<managing::State, managing::Refusal> {
         let mut state = self.state();
         let State { universe, session } = &mut *state;
-        if let managing::Request::Start(managing::StartingUniverse::Empty) = request {
-            let started = universe.start(StartingUniverse::Empty);
-            *session = Some((
-                Session::new(started.date, started.unit_nanoseconds),
-                started,
-            ));
-        }
-        let (session, reached) = session.as_mut().ok_or(managing::Refusal::NoSession)?;
-        match request {
-            managing::Request::Start(_) => {}
-            managing::Request::Pause => session.pause(),
-            managing::Request::Resume => session.resume(),
+        let (session, reached) = match request {
+            managing::Request::Start(managing::StartingUniverse::Empty) => {
+                let started = universe.start(StartingUniverse::Empty);
+                session.insert((
+                    Session::new(started.date, started.unit_nanoseconds),
+                    started,
+                ))
+            }
+            managing::Request::Pause => {
+                let current = current_session(session)?;
+                current.0.pause();
+                current
+            }
+            managing::Request::Resume => {
+                let current = current_session(session)?;
+                current.0.resume();
+                current
+            }
             managing::Request::SetPace {
                 nanoseconds_per_second,
             } => {
+                let current = current_session(session)?;
                 if nanoseconds_per_second == 0 {
                     return Err(managing::Refusal::ZeroPace);
                 }
-                session.set_pace(Pace {
+                current.0.set_pace(Pace {
                     nanoseconds_per_second,
                 });
+                current
             }
-        }
+        };
         Ok(managing::State {
             date: reached.date,
             revision: reached.revision,
@@ -105,6 +113,13 @@ impl<Universe: ForAdvancingUniverses> ForManagingSessions for Roles<Universe> {
             pace_nanoseconds_per_second: session.pace().nanoseconds_per_second,
         })
     }
+}
+
+/// The session that every request but a start needs.
+fn current_session(
+    session: &mut Option<(Session, Advanced)>,
+) -> Result<&mut (Session, Advanced), managing::Refusal> {
+    session.as_mut().ok_or(managing::Refusal::NoSession)
 }
 
 impl<Universe> ForObservingUniverses for Roles<Universe> {
