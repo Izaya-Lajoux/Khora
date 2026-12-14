@@ -1,0 +1,17 @@
+
+running 1 test
+e = 0.05: 114.3 ns per evaluation (-0.401)
+e = 0.10: 120.7 ns per evaluation (-0.123)
+e = 0.20: 135.3 ns per evaluation (-0.973)
+e = 0.30: 159.6 ns per evaluation (-1.035)
+e = 0.50: 192.8 ns per evaluation (-0.459)
+e = 0.70: 229.3 ns per evaluation (-1.459)
+e = 0.90: 309.4 ns per evaluation (5.075)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 12.62s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

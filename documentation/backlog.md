@@ -25,20 +25,19 @@ The [roadmap](roadmap.md) names the increments that wait for each item.
 
 | Item | Kind | Work | Done when | Before |
 | --- | --- | --- | --- | --- |
-| BACKLOG-43 | Task | Build planar tori in Rust from orbits integrated in a potential of flat rotation: radial anomaly, Fourier residuals, binary angles, velocities from the series (ADR 0037) | Over 100 periods each torus stays within TOLERANCE-PHASE of the integration and the energy of its states within TOLERANCE-ENERGY, and the time of one evaluation is measured | INCREMENT-3 |
+| BACKLOG-44 | Experiment | Build the tori of the first galaxy in three dimensions, in the radial anomaly and the vertical angle, from nearly circular to the most eccentric orbits (ADR 0037) | CRITERION-GALAXY-27 passes on the grid; a family of orbits where it fails takes a generating function over an isochrone toy | INCREMENT-3 |
 
 | Card | Value |
 | --- | --- |
-| Starting state | The repository at the end of INCREMENT-1, and the series that the [logbook](logbook/2026-12-13-the-fourier-terms-that-an-orbit-needs.md) measured on 2026-12-13 |
-| Expectation | Each planar torus of the grid follows the orbit integrated in the potential of flat rotation, over 100 periods |
-| Verification | Each torus against the integration that built it, over 100 periods: its phase, the energy of its states, and the time of one evaluation |
-| Resume | Start from the form of a torus that ADR 0037 gives, and from the program of that entry of the logbook |
+| Starting state | The planar tori of the module `torus` of `simulation-domain`, which the [logbook](logbook/2026-12-14-planar-tori-on-their-orbits.md) measured on 2026-12-14 |
+| Expectation | Each torus of the grid, from nearly circular to the most eccentric orbits and out of the plane, follows its orbit over 100 periods |
+| Verification | CRITERION-GALAXY-27 on the grid: the phase against the integration from the same state, the energy of the states, and the bits of the angles on the processor and on the card |
+| Resume | Start from the planar form, add the vertical angle, and keep the family of orbits where the criterion fails |
 
 ## Next items
 
 | Item | Kind | Work | Done when | Before |
 | --- | --- | --- | --- | --- |
-| BACKLOG-44 | Experiment | Build the tori of the first galaxy in three dimensions, in the radial anomaly and the vertical angle, from nearly circular to the most eccentric orbits (ADR 0037) | CRITERION-GALAXY-27 passes on the grid; a family of orbits where it fails takes a generating function over an isochrone toy | INCREMENT-3 |
 | BACKLOG-45 | Experiment | Measure the share of the first galaxy on orbits without a torus, from the drift of their frequencies between the two halves of an integration (ADR 0037) | The share is known; if those members fit within the memory that PERFORMANCE-11 allows as explicit members, they become explicit, otherwise each takes the nearest regular torus and carries its error | INCREMENT-3 |
 | BACKLOG-10 | Experiment | Choose the layout of the bodies and the kernel of interaction: records, columns or blocks of columns; portable or vector forms; leaves of 8 to 64 bodies read out of sequence (ADR 0027) | CRITERION-PERFORMANCE-18 decides, with the losing candidates kept (RECORD-2) | INCREMENT-6 |
 | BACKLOG-11 | Experiment | Optimise at link time across all the packages, against the default profile (ADR 0016) | CRITERION-ARCHITECTURE-27 decides; no kernel faster with the release profile refutes it | INCREMENT-6 |
