@@ -21,11 +21,18 @@ fn advanced(committed: Committed) -> Advanced {
     }
 }
 
+/// The roles start only the empty universe, which the simulation never refuses and which owes no
+/// step, so neither a recipe refused nor a step refused can reach them. The roles will name both
+/// once they offer a universe with bodies.
 impl<Port: ForEvolvingUniverses> ForAdvancingUniverses for Simulation<Port> {
     fn start(&mut self, universe: StartingUniverse) -> Advanced {
-        advanced(self.0.start(match universe {
+        let recipe = match universe {
             StartingUniverse::Empty => Recipe::Empty,
-        }))
+        };
+        self.0.start(recipe).map_or_else(
+            |refusal| unreachable!("the simulation refused the empty universe: {refusal:?}"),
+            advanced,
+        )
     }
 
     fn advance(&mut self, towards: Date) -> Result<Advanced, Refusal> {
@@ -34,6 +41,9 @@ impl<Port: ForEvolvingUniverses> ForAdvancingUniverses for Simulation<Port> {
             .map(advanced)
             .map_err(|refusal| match refusal {
                 evolving::Refusal::NoUniverse => Refusal::NoUniverse,
+                evolving::Refusal::UnfitRecipe(_) | evolving::Refusal::UnsafeStep => {
+                    unreachable!("the empty universe refused a step: {refusal:?}")
+                }
             })
     }
 }

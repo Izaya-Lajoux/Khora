@@ -1,30 +1,27 @@
 //! The fixtures of the orbits of documentation/reference/test-strategy/fixtures.md, `sun-earth`,
 //! `two-body-eccentric` and `pair-by-hand`, and what the criteria observe on them: the energy,
-//! the momenta and the relative orbit. They serve the tests of this package until a recipe of the
-//! universe builds the same bodies.
+//! the momenta and the relative orbit.
 //!
-//! Each fixture starts at its barycentre, at the origin of its frame, with barycentric
-//! velocities, and takes the leaf edge of its frame from its own scale (`SOLAR_LEAF_EDGE_EXPONENT`,
-//! `PAIR_BY_HAND_LEAF_EDGE_EXPONENT`): CELL-3 is a maximum, not the edge of every frame.
+//! The recipe of two bodies (`crate::two_body`) builds each fixture: it starts at its
+//! barycentre, at the origin of its frame, with barycentric velocities, and takes the leaf edge
+//! of its frame from its own scale, which `SOLAR_LEAF_EDGE_EXPONENT` and
+//! `PAIR_BY_HAND_LEAF_EDGE_EXPONENT` pin: CELL-3 is a maximum, not the edge of every frame. The
+//! body that the secondary orbits, `PRIMARY`, is the Sun, or body A of `pair-by-hand`; the
+//! secondary, `SECONDARY`, is the Earth, or body B.
 
-use crate::bodies::{Bodies, Body};
+use crate::bodies::Bodies;
+use crate::catalogue::GravityLevel;
 use crate::gravity::shortest_dynamical_time;
 use crate::integrator::{Integrator, ReferenceState, STEP_ACCURACY, Step, chosen_step};
-use crate::reference_frame::{CellKey, ORIGIN_INDEX, Position, ReferenceFrame};
+use crate::reference_frame::ReferenceFrame;
+use crate::two_body::TwoBody;
+pub(crate) use crate::two_body::{ASTRONOMICAL_UNIT, PRIMARY, SECONDARY};
 use shared_kernel::{Date, MassParameter, PersistentIdentifier};
 use std::f64::consts::TAU;
-
-/// The body that the secondary orbits: the Sun, or body A of `pair-by-hand`.
-pub(crate) const PRIMARY: PersistentIdentifier = PersistentIdentifier { number: 1 };
-/// The Earth, or body B of `pair-by-hand`.
-pub(crate) const SECONDARY: PersistentIdentifier = PersistentIdentifier { number: 2 };
 
 /// (GM)☉ and (GM)⊕ in m³ s⁻², exact: IAU 2015 Resolution B3, <https://arxiv.org/abs/1510.07674>.
 pub(crate) const SOLAR_MASS_PARAMETER: f64 = 1.327_124_4e20;
 pub(crate) const TERRESTRIAL_MASS_PARAMETER: f64 = 3.986_004e14;
-/// The astronomical unit in metres, exact: IAU 2012 Resolution B2,
-/// <https://www.iau.org/static/resolutions/IAU2012_English.pdf>.
-pub(crate) const ASTRONOMICAL_UNIT: f64 = 149_597_870_700.0;
 const SECONDS_PER_DAY: f64 = 86_400.0;
 
 /// The seed of the universe of every fixture of orbits, the seed of `cloud` (fixtures.md), with
@@ -50,22 +47,12 @@ pub(crate) const SUN_EARTH_STEP_EXPONENT: u32 = 13;
 pub(crate) const TWO_BODY_ECCENTRIC_STEP_EXPONENT: u32 = 11;
 pub(crate) const PAIR_BY_HAND_STEP_EXPONENT: u32 = 8;
 
-/// A body of a fixture, from the barycentre, in the units of length and time of the fixture.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Initial {
-    pub(crate) identifier: PersistentIdentifier,
-    pub(crate) position: [f64; 3],
-    pub(crate) velocity: [f64; 3],
-    pub(crate) mass_parameter: MassParameter,
-}
-
 /// A fixture of two bodies on one orbit.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Fixture {
     pub(crate) name: &'static str,
-    /// The primary, then the secondary.
-    pub(crate) bodies: [Initial; 2],
-    pub(crate) leaf_edge_exponent: i32,
+    /// The bodies, in the units of length and time of the fixture.
+    pub(crate) recipe: TwoBody,
     /// The time of one unit of the date, in the time unit of the fixture.
     pub(crate) unit: f64,
     /// The period of the two-body formula, T = 2π √(a³ / (μ₁ + μ₂)), in the time unit of the
@@ -76,45 +63,17 @@ pub(crate) struct Fixture {
     pub(crate) step_exponent: u32,
 }
 
-/// The primary and the secondary at the periapsis of an orbit of semi-major axis `semi_major_axis`
-/// and eccentricity `eccentricity`, the secondary on the axis x and moving along y, around their
-/// barycentre at the origin. The speed at periapsis, √(μ (1 + e) / `r_p`), follows from the mass
-/// parameters in binary32, which the bodies carry.
-fn kepler_pair(
-    primary: MassParameter,
-    secondary: MassParameter,
-    semi_major_axis: f64,
-    eccentricity: f64,
-) -> [Initial; 2] {
-    let [primary_weight, secondary_weight] =
-        [primary, secondary].map(|each| f64::from(each.cubic_metres_per_square_second()));
-    let total = primary_weight + secondary_weight;
-    let periapsis = semi_major_axis * (1.0 - eccentricity);
-    let speed = (total * (1.0 + eccentricity) / periapsis).sqrt();
-    let share = |weight: f64| weight / total;
-    [
-        Initial {
-            identifier: PRIMARY,
-            position: [-share(secondary_weight) * periapsis, 0.0, 0.0],
-            velocity: [0.0, -share(secondary_weight) * speed, 0.0],
-            mass_parameter: primary,
-        },
-        Initial {
-            identifier: SECONDARY,
-            position: [share(primary_weight) * periapsis, 0.0, 0.0],
-            velocity: [0.0, share(primary_weight) * speed, 0.0],
-            mass_parameter: secondary,
-        },
-    ]
+/// The mass parameters of the Sun and of the Earth, in the binary32 that the bodies carry.
+pub(crate) fn solar_mass_parameters() -> [MassParameter; 2] {
+    [SOLAR_MASS_PARAMETER, TERRESTRIAL_MASS_PARAMETER]
+        .map(|value| MassParameter::new(value as f32).unwrap())
 }
 
 fn solar(name: &'static str, eccentricity: f64, step_exponent: u32) -> Fixture {
-    let [sun, earth] = [SOLAR_MASS_PARAMETER, TERRESTRIAL_MASS_PARAMETER]
-        .map(|value| MassParameter::new(value as f32).unwrap());
+    let [sun, earth] = solar_mass_parameters();
     Fixture {
         name,
-        bodies: kepler_pair(sun, earth, ASTRONOMICAL_UNIT, eccentricity),
-        leaf_edge_exponent: SOLAR_LEAF_EDGE_EXPONENT,
+        recipe: TwoBody::new(sun, earth, ASTRONOMICAL_UNIT, eccentricity).unwrap(),
         // The second of a universe whose unit is 10⁹ ns.
         unit: 1.0,
         // The formula with the exact values; their binary32 forms shift it by about 10⁻⁸.
@@ -139,26 +98,13 @@ pub(crate) fn two_body_eccentric() -> Fixture {
 /// `pair-by-hand`: two mass parameters of ½, A at (−½, 0) with velocity (0, −½), B at (½, 0)
 /// with velocity (0, ½), in natural units: a relative circle of radius 1 and period 2π. The unit
 /// of the date is 2π/2²⁰, so an orbit lasts 2²⁰ units, a quarter period 2¹⁸, and 1 024 steps per
-/// orbit are steps of 2¹⁰ units.
+/// orbit are steps of 2¹⁰ units. The recipe builds it as a circle of radius 1 in metres, whose
+/// numbers are those of the natural units.
 pub(crate) fn pair_by_hand() -> Fixture {
     let half = MassParameter::new(0.5).unwrap();
     Fixture {
         name: "pair-by-hand",
-        bodies: [
-            Initial {
-                identifier: PRIMARY,
-                position: [-0.5, 0.0, 0.0],
-                velocity: [0.0, -0.5, 0.0],
-                mass_parameter: half,
-            },
-            Initial {
-                identifier: SECONDARY,
-                position: [0.5, 0.0, 0.0],
-                velocity: [0.0, 0.5, 0.0],
-                mass_parameter: half,
-            },
-        ],
-        leaf_edge_exponent: PAIR_BY_HAND_LEAF_EDGE_EXPONENT,
+        recipe: TwoBody::new(half, half, 1.0, 0.0).unwrap(),
         unit: TAU / 1_048_576.0,
         period: TAU,
         orbits: 100,
@@ -166,47 +112,20 @@ pub(crate) fn pair_by_hand() -> Fixture {
     }
 }
 
-/// The position at `coordinates` from the origin of `frame`: the whole edges in the key, the
-/// remainder rounded to the nearest binary32 offset, a remainder that rounds to 1 carrying into
-/// the next cell (CELL-4).
-pub(crate) fn position_in(frame: ReferenceFrame, coordinates: [f64; 3]) -> Position {
-    let edge = frame.leaf_edge();
-    let (mut indices, mut offset) = ([0; 3], [0.0; 3]);
-    for axis in 0..3 {
-        let cells = coordinates[axis] / edge;
-        let whole = cells.floor();
-        let mut remainder = (cells - whole) as f32;
-        let mut index = whole + f64::from(ORIGIN_INDEX);
-        if remainder >= 1.0 {
-            remainder = 0.0;
-            index += 1.0;
-        }
-        indices[axis] = index as u32;
-        offset[axis] = remainder;
-    }
-    Position::new(CellKey::from_indices(indices).unwrap(), offset).unwrap()
-}
-
 impl Fixture {
     pub(crate) fn frame(&self) -> ReferenceFrame {
-        ReferenceFrame::new(self.leaf_edge_exponent).unwrap()
+        self.recipe.frame()
     }
 
     /// The stored state of the fixture in its own frame.
     pub(crate) fn bodies(&self) -> Bodies {
-        self.bodies_in(self.frame())
+        self.recipe.bodies().clone()
     }
 
     /// The stored state of the fixture in `frame`, at the same places from its origin: a frame
     /// placed elsewhere in its parent moves the fixture by whole cells of the parent.
     pub(crate) fn bodies_in(&self, frame: ReferenceFrame) -> Bodies {
-        let bodies = self.bodies.map(|initial| Body {
-            identifier: initial.identifier,
-            position: position_in(frame, initial.position),
-            velocity: initial.velocity,
-            mass_parameter: initial.mass_parameter,
-        });
-        Bodies::new(frame, bodies).unwrap()
+        self.recipe.bodies_in(frame).unwrap()
     }
 
     /// The step of 2^`exponent` units of the fixture.
@@ -221,13 +140,19 @@ impl Fixture {
 
     /// The stored state of the fixture, advanced by `step` from the date 0.
     pub(crate) fn integrator(&self, step: Step) -> Integrator<Bodies> {
-        Integrator::new(self.bodies(), step, SEED, Date { units: 0 })
+        Integrator::new(
+            self.bodies(),
+            step,
+            SEED,
+            Date { units: 0 },
+            GravityLevel::Exact,
+        )
     }
 
     /// The reference in binary64, from the same stored state, advanced by `step`.
     pub(crate) fn reference(&self, step: Step) -> Integrator<ReferenceState> {
         let state = ReferenceState::from_bodies(&self.bodies());
-        Integrator::new(state, step, SEED, Date { units: 0 })
+        Integrator::new(state, step, SEED, Date { units: 0 }, GravityLevel::Exact)
     }
 
     /// The steps of the run of `orbits` orbits at `step`, rounded to the nearest whole step.
@@ -369,6 +294,27 @@ mod tests {
                 fixture.period / step.duration()
             );
             assert_eq!(step, fixture.step(), "{}", fixture.name);
+        }
+    }
+
+    /// The recipe of two bodies still gives the pinned leaf edge of each fixture.
+    #[test]
+    fn the_recipe_of_two_bodies_gives_the_pinned_leaf_edge_of_each_fixture() {
+        let pinned = [
+            SOLAR_LEAF_EDGE_EXPONENT,
+            SOLAR_LEAF_EDGE_EXPONENT,
+            PAIR_BY_HAND_LEAF_EDGE_EXPONENT,
+        ];
+        for (fixture, exponent) in [sun_earth(), two_body_eccentric(), pair_by_hand()]
+            .iter()
+            .zip(pinned)
+        {
+            assert_eq!(
+                fixture.frame().leaf_edge_exponent(),
+                exponent,
+                "{}",
+                fixture.name
+            );
         }
     }
 
