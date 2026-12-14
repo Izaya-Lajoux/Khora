@@ -46,3 +46,4 @@ and states its fact in place of a question and a result.
 | 2026-12-13 | [The Fourier terms that an orbit needs](2026-12-13-the-fourier-terms-that-an-orbit-needs.md) | Measurement |
 | 2026-12-13 | [The measurements ported to Rust](2026-12-13-the-measurements-ported-to-rust.md) | Measurement |
 | 2026-12-14 | [Planar tori on their orbits](2026-12-14-planar-tori-on-their-orbits.md) | Measurement |
+| 2026-12-14 | [The tori in three dimensions](2026-12-14-the-tori-in-three-dimensions.md) | Measurement |

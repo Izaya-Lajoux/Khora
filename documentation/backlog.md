@@ -29,10 +29,10 @@ The [roadmap](roadmap.md) names the increments that wait for each item.
 
 | Card | Value |
 | --- | --- |
-| Starting state | The planar tori of the module `torus` of `simulation-domain`, which the [logbook](logbook/2026-12-14-planar-tori-on-their-orbits.md) measured on 2026-12-14 |
+| Starting state | The tori of the module `torus` of `simulation-domain`, planar and meridional; in an analytic potential, the meridional form holds orbits up to a largest height of about 0.4 kpc and fails beyond ([logbook](logbook/2026-12-14-the-tori-in-three-dimensions.md)) |
 | Expectation | Each torus of the grid, from nearly circular to the most eccentric orbits and out of the plane, follows its orbit over 100 periods |
 | Verification | CRITERION-GALAXY-27 on the grid: the phase against the integration from the same state, the energy of the states, and the bits of the angles on the processor and on the card |
-| Resume | Start from the planar form, add the vertical angle, and keep the family of orbits where the criterion fails |
+| Resume | Export the potential of the model from AGAMA, build the grid in it, sweep between its nodes, and send the orbits that rise beyond the meridional form to a generating function over an isochrone toy |
 
 ## Next items
 
