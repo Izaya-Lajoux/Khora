@@ -20,7 +20,10 @@ role-driving-adapter-for-running-sessions-monotonic-clock.workspace = true
 simulation-application.workspace = true
 
 [dev-dependencies]
+role-driven-adapter-for-advancing-universes-test-double.workspace = true
+role-driven-port-for-advancing-universes.workspace = true
 role-driving-port-for-running-sessions.workspace = true
+shared-kernel.workspace = true
 
 [lints]
 workspace = true

@@ -1,5 +1,6 @@
-//! A universe with scripted outcomes, in place of the simulation: it reaches each date asked,
-//! or refuses as told, and records each request.
+//! A universe with scripted outcomes, in place of the simulation: it reaches each later date
+//! asked, or refuses as told, and records each request. The tests of configurator-batch hold it
+//! to the same contract as the simulation.
 
 use role_driven_port_for_advancing_universes::{
     Advanced, ForAdvancingUniverses, Refusal, StartingUniverse,
@@ -10,7 +11,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 /// The requests that the universe received: `start`, or the date of each advance.
 pub type Requests = Arc<Mutex<Vec<Option<Date>>>>;
 
-/// Reaches each date asked, with dates in seconds, unless it is told to refuse.
+/// Reaches each later date asked, with dates in seconds, unless it is told to refuse.
 #[derive(Debug, Default)]
 pub struct ScriptedUniverse {
     reached: Option<Advanced>,
@@ -34,8 +35,12 @@ impl ForAdvancingUniverses for ScriptedUniverse {
         if self.refusing {
             return Err(Refusal::NoUniverse);
         }
-        reached.date = towards;
-        reached.revision.number += 1;
+        // As the simulation does, a date at or before the date reached changes nothing, since the
+        // timeline runs one way (TIMELINE-1).
+        if towards.units > reached.date.units {
+            reached.date = towards;
+            reached.revision.number += 1;
+        }
         Ok(*reached)
     }
 }

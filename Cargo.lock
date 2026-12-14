@@ -243,8 +243,11 @@ dependencies = [
  "presentation-driving-adapter-for-playing-sessions-standard-streams",
  "role-application",
  "role-driven-adapter-for-advancing-universes-simulation",
+ "role-driven-adapter-for-advancing-universes-test-double",
+ "role-driven-port-for-advancing-universes",
  "role-driving-adapter-for-running-sessions-monotonic-clock",
  "role-driving-port-for-running-sessions",
+ "shared-kernel",
  "simulation-application",
 ]
 
