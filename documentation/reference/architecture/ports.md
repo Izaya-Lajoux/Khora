@@ -47,7 +47,7 @@ are documented in the code of their packages.
 
 The values of a conversation belong to its port.
 A connector translates them where two meanings differ,
-and the shared kernel carries the four types
+and the shared kernel carries the five types
 that the three modules of the product share.
 The two connectors of `role` reach the same simulation,
 and the three connectors of `presentation` reach the same role.
