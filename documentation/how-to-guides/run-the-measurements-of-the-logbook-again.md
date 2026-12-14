@@ -75,7 +75,17 @@ so that the dependencies of the measurements stay out of the product.
      > 2026-12-13-generating-a-star-against-reading-it/generate-or-read.txt
    ```
 
-4. `derived-tree` checks the repository that holds it.
+4. Render the disc of the galaxy before its renderer.
+   The image is not kept in the repository,
+   so it goes to a temporary directory,
+   and the raw output gives the CRC-32 of its file.
+
+   ```bash
+   cargo run --release --quiet --bin disc -- "${TMPDIR:-/tmp}/disc.png" \
+     > 2026-12-14-the-disc-before-its-renderer/disc.txt
+   ```
+
+5. `derived-tree` checks the repository that holds it.
    To check the repository at another commit,
    pass the root of a clone at that commit:
 
@@ -93,7 +103,7 @@ git diff -- .
 Only the values that depend on the machine change:
 the times, the speeds and their ratios
 in `light-arrivals.csv`, `compare-runs.txt`, `storage.txt`,
-`precision.txt` and `generate-or-read.txt`,
+`precision.txt`, `generate-or-read.txt` and `disc.txt`,
 and the version of Cargo in `cargo-cases.txt`.
 Any other change is a new result:
 record it in a new entry of the logbook,
