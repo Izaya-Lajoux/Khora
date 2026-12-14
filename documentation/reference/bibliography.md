@@ -45,11 +45,13 @@ prevails over both.
 | --- | --- | --- |
 | 1 | [Goldberg, 1991][goldberg] | Floating-point arithmetic |
 | 2 | [Croci and Giles, 2022][croci-giles] | Stagnation at small steps, stochastic rounding |
+| 2 | [Connolly, Higham and Mary, 2021][connolly] | The definition of stochastic rounding and its probabilistic backward error |
 | 2 | [Hopkins and others, 2020][hopkins] | Stochastic rounding in solvers of ordinary differential equations |
 | 2 | [Energy conservation in molecular dynamics, 2012][md-energy] | Drift of energy from round-off in binary32 |
 | 3 | [Climate modelling in low precision, 2021][climate-2021] | Deterministic and stochastic rounding in a climate model |
 | 3 | [Climate change modelling at reduced precision, 2022][climate-2022] | Stochastic rounding over long simulations |
 | 3 | [Stagnation in floating-point summation, 2026][stagnation] | Stagnation with random numbers of limited precision |
+| 3 | [Mikaitis, 2020][mikaitis] | Stochastic rounding by the addition of random bits |
 | 3 | [Mixed-precision numerics, 2024][survey] | Survey of mixed precision in science |
 | 3 | [Mixed-precision spectral elements, 2026][mixed-cfd] | Binary32 storage with binary64 accumulation |
 | 3 | [GENGA on consumer cards, 2023][genga-consumer] | Binary32 forces against binary64 in an N-body code |
@@ -65,6 +67,7 @@ prevails over both.
 | 2 | [Fu and Hanson, 2007][fu-hanson] | Power scaled coordinates |
 | 3 | [TPIC, 2026][tpic] | Integer cell index with a binary32 position in the cell |
 | 3 | [Mixed-precision smoothed particle hydrodynamics][sph-relative] | Cell-based relative coordinates |
+| 3 | [Baert, 2013][baert] | Morton codes of three indices by masks and shifts |
 
 ## Gravity
 
@@ -90,6 +93,7 @@ prevails over both.
 | 2 | [Oshino, Funato and Makino, 2011][p3t] | Direct and tree forces by distance |
 | 2 | [Davis and Bigelow, 1998][davis-bigelow] | Consistency between levels of resolution |
 | 2 | [Salmon and others, 2011][random123] | Counter-based random numbers |
+| 2 | [Steele, Lea and Flood, 2014][splitmix] | The SplitMix64 mixing of 64-bit keys |
 | 2 | [Ahrens, Nguyen and Demmel, 2015, ReproBLAS][reproblas] | Sums independent of their sequence |
 | 3 | [Enzo-N, 2024][enzo-n] | Star clusters and their galaxy on graphics cards |
 
@@ -142,6 +146,7 @@ prevails over both.
 [arepo]: https://arxiv.org/abs/1909.04667
 [atmosphere-rendering]: https://diglib.eg.org/handle/10.1111/cgf14050
 [axelsson]: https://doi.org/10.1111/cgf.13202
+[baert]: https://www.forceflow.be/2013/10/07/morton-encodingdecoding-through-bit-interleaving-implementations/
 [barnes-hut]: https://www.nature.com/articles/324446a0
 [bedorf-2014]: https://arxiv.org/abs/1409.5474
 [bedorf]: https://arxiv.org/abs/1106.1900
@@ -153,6 +158,7 @@ prevails over both.
 [cie-fits]: https://research.nvidia.com/labs/rtr/publication/wyman2013simple/
 [climate-2021]: https://arxiv.org/abs/2104.15076
 [climate-2022]: https://arxiv.org/abs/2207.14598
+[connolly]: https://doi.org/10.1137/20M1334796
 [continuous-multiple-importance-sampling]: https://cs.uwaterloo.ca/~thachisu/cmis.pdf
 [croci-giles]: https://arxiv.org/abs/2010.16225
 [crumey-2014]: https://arxiv.org/abs/1405.4209
@@ -190,6 +196,7 @@ prevails over both.
 [makino-2006]: https://arxiv.org/abs/astro-ph/0604371
 [many-lights]: https://fpsunflower.github.io/ckulla/data/many-lights-hpg2018.pdf
 [md-energy]: https://pubs.aip.org/aip/jcp/article/136/22/224106/190814/Energy-conservation-in-molecular-dynamics
+[mikaitis]: https://arxiv.org/abs/2001.01501
 [mixed-cfd]: https://arxiv.org/abs/2608.24348
 [o2gf]: https://arxiv.org/abs/1401.3600
 [p3t]: https://arxiv.org/abs/1101.5504
@@ -208,6 +215,7 @@ prevails over both.
 [spectral-sampling]: https://doi.org/10.1111/cgf.14408
 [spectral-tracking]: https://disneyanimation.com/publications/spectral-and-decomposition-tracking-for-rendering-heterogeneous-volumes
 [sph-relative]: https://www.osti.gov/pages/servlets/purl/2283916
+[splitmix]: https://doi.org/10.1145/2714064.2660195
 [stagnation]: https://arxiv.org/abs/2610.10819
 [survey]: https://arxiv.org/abs/2412.19322
 [tpic]: https://arxiv.org/abs/2611.09624

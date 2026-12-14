@@ -65,11 +65,16 @@ the purposes of the ports and the technologies of the adapters.
 | organism | Living entity made of cells, such as a person, an animal or a plant. | organisme | Project |
 | container | Entity that holds bodies or other containers: a planetary system, a stellar system, the universe. | conteneur | Project |
 | reference frame | Origin and axes in which a container places its contents. | repère | Project |
+| placement | Position of the origin of a reference frame in the reference frame of its parent. | placement | Project |
 | octree | Tree that divides a cube into eight equal cubes at each of its levels. | octree | [Bédorf, Gaburov and Portegies Zwart, 2012][bedorf-2012] |
+| leaf edge | Edge of the smallest cells of the octree of a reference frame, a power of two metres that each frame chooses. | arête des feuilles | Project |
 | cell key | Integer that holds the indices of a cell of an octree on the three axes. | clé de cellule | Project |
 | offset | Position of a body inside its cell, in units of the edge of the cell. | décalage | [TPIC, 2026][tpic] |
 | step level | Rank k of a step that lasts the longest step divided by 2ᵏ. | niveau de pas | [Makino and others, 2006][makino-2006] |
 | stochastic rounding | Rounding to one of the two neighbouring representable numbers, with probabilities that make the expected result exact. | arrondi stochastique | [Croci and Giles, 2022][croci-giles] |
+| draw | Words that a counter-based generator gives for one subject of one update, from the seed of the universe, the purpose of the draw, the draw index, the persistent identifier of the subject and the date. | tirage | [Salmon and others, 2011][random123] |
+| purpose of a draw | What a draw serves, such as the rounding of the offset of a position after a drift. | finalité d'un tirage | Project |
+| draw index | Number that tells apart several updates of one subject at one date. | indice de tirage | Project |
 | orbit | Path of a body under gravity, described by its shape and by the position of the body along it. | orbite | Project |
 | population | Set of entities of one kind represented together by a collective state. | population | Project |
 | explicit member | Member of a population whose state the simulation stores individually. | membre explicite | Project |
@@ -300,6 +305,8 @@ The four levels of resolution have the following names.
 - [Croci and Giles, 2022, Effects of round-to-nearest
   and stochastic rounding in the numerical solution
   of the heat equation in low precision][croci-giles]
+- [Salmon and others, 2011,
+  Parallel random numbers: as easy as 1, 2, 3][random123]
 - [Makino and others, 2006, A time-symmetric
   block time-step algorithm for N-body simulations][makino-2006]
 - [TPIC, 2026, energy-conserving space plasma simulations
@@ -354,6 +361,7 @@ The four levels of resolution have the following names.
 [nix-glossary]: https://nix.dev/manual/nix/stable/glossary
 [nixos-manual]: https://nixos.org/manual/nixos/stable/
 [parnas]: https://www.cse.sc.edu/~mgv/csce590f20/ParnasCriteria.pdf
+[random123]: https://users.cs.utah.edu/~hari/teaching/bigdata/random123sc11.pdf
 [rbac-faq]: https://csrc.nist.gov/projects/role-based-access-control/faqs
 [rivest]: https://people.csail.mit.edu/rivest/pubs/Riv87b.pdf
 [scrum-guide]: https://www.scrumguides.org/scrum-guide.html

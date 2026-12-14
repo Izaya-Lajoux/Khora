@@ -1,0 +1,11 @@
+Profile: test, unoptimized, as in check (cargo test -p simulation-domain criterion_architecture_22 -- --nocapture --test-threads=1)
+Compiler: rustc 1.102.0-nightly (61893d563 2026-12-04)
+Processor: AMD Ryzen 9 9900X 12-Core Processor, 6 logical processors
+Date: 2026-12-14 12:34 UTC
+
+running 1 test
+test bodies::tests::criterion_architecture_22_small_additions_move_a_binary32_offset_within_the_binomial_interval ... p = 900720/2^29 = 1.677722e-3; mean 1677.7 steps, interval [1481, 1882] steps at 1 - 1e-6, so [8.827448e-5, 1.121759e-4] edges against the exact sum 1.000000e-4; stochastic rounding: 1693 steps, 1.009107e-4 edges; rounding to nearest: 0 steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.70s
+
