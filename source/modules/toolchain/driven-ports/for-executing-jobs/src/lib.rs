@@ -1,14 +1,70 @@
 //! What the toolchain requires to act: something that executes one job.
 
-/// What a job does to its subject, as the verb of the operation names it.
+/// What a job does, and to which subject: each verb with the subjects that it takes, so that a
+/// subject that the executor does not know fails to compile rather than to run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Task {
+    Build(Artifact),
+    Check(Check),
+    Fix(Fix),
+    /// Builds the binary of this name and runs it.
+    Run(String),
+    /// Measures the benchmark of this name.
+    Bench(String),
+    /// Builds the host of this name and activates it.
+    Switch(String),
+}
+
+/// What `build` produces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Verb {
-    Build,
-    Run,
-    Check,
-    Fix,
-    Bench,
-    Switch,
+pub enum Artifact {
+    Binaries,
+    Documentation,
+    Hosts,
+    Licenses,
+}
+
+/// What `check` runs. The check of the architecture is not one: the toolchain evaluates it
+/// itself (ADR 0018).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Check {
+    FormatEditorconfig,
+    FormatLineEndings,
+    FormatMarkdown,
+    FormatNix,
+    FormatRust,
+    FormatToml,
+    LintsRust,
+    LintsDocumentation,
+    LintsNix,
+    LintsShell,
+    LintsSpelling,
+    LintsWorkflows,
+    DependenciesAdvisories,
+    DependenciesBans,
+    DependenciesLicenses,
+    DependenciesSources,
+    DependenciesUnused,
+    DocumentsLinks,
+    TestsUnit,
+    TestsIntegration,
+    TestsDocumentation,
+    TestsHosts,
+}
+
+/// What `fix` corrects: the checks that have a fix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fix {
+    FormatLineEndings,
+    FormatMarkdown,
+    FormatNix,
+    FormatRust,
+    FormatToml,
+    LintsRust,
+    LintsNix,
+    LintsSpelling,
+    LintsWorkflows,
+    DependenciesUnused,
 }
 
 /// A profile of Cargo.
@@ -25,12 +81,10 @@ pub enum Baseline {
     Compare(String),
 }
 
-/// One subject, for at most one target, package and host.
+/// One task, for at most one target, package and host.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Job {
-    pub verb: Verb,
-    /// A check, an artifact, a benchmark, a binary or a host, named as the catalog names it.
-    pub subject: String,
+    pub task: Task,
     pub target: Option<String>,
     pub package: Option<String>,
     pub host: Option<String>,

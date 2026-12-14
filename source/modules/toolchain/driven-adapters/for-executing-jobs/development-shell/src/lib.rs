@@ -9,7 +9,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use toolchain_driven_port_for_executing_jobs::{
-    Baseline, ForExecutingJobs, Job, Outcome, Profile, Verb,
+    Artifact, Baseline, Check, Fix, ForExecutingJobs, Job, Outcome, Profile, Task,
 };
 
 /// Runs every command from the root of the repository, where the scripts of the shell start it.
@@ -36,18 +36,45 @@ impl DevelopmentShell {
 
 impl ForExecutingJobs for DevelopmentShell {
     fn execute(&self, job: &Job) -> Outcome {
-        match (job.verb, job.subject.as_str()) {
-            (Verb::Build, "binaries") => {
+        match &job.task {
+            Task::Build(artifact) => self.build(*artifact, job),
+            Task::Check(check) => self::check(*check, job),
+            Task::Fix(fix) => logged(self::fix(*fix, job)),
+            // What the binary or the benchmark prints is the result of run and bench.
+            Task::Run(binary) => {
+                let mut command = cargo("run", job, ["--bin", binary, "--"]);
+                command.args(&job.arguments);
+                printing(&mut command)
+            }
+            Task::Bench(benchmark) => {
+                let mut command = cargo("bench", job, ["--bench", benchmark, "--"]);
+                command.args(&job.filter);
+                match &job.baseline {
+                    Some(Baseline::Save(name)) => command.args(["--save-baseline", name]),
+                    Some(Baseline::Compare(name)) => command.args(["--baseline", name]),
+                    None => &mut command,
+                };
+                printing(&mut command)
+            }
+            Task::Switch(host) => switch(host),
+        }
+    }
+}
+
+impl DevelopmentShell {
+    fn build(&self, artifact: Artifact, job: &Job) -> Outcome {
+        match artifact {
+            Artifact::Binaries => {
                 let mut command = cargo("build", job, ["--message-format=json-render-diagnostics"]);
                 self.exclude_toolchain(&mut command, job);
                 build_binaries(command)
             }
-            (Verb::Build, "documentation") => {
+            Artifact::Documentation => {
                 let mut command = cargo("doc", job, ["--no-deps"]);
                 self.exclude_toolchain(&mut command, job);
                 with_artifact(captured(vec![command]), &target_directory().join("doc"))
             }
-            (Verb::Build, "licenses") => {
+            Artifact::Licenses => {
                 let page = target_directory().join("licenses.html");
                 // --frozen keeps cargo-about off the network; --fail stops on a license that it
                 // cannot read. about.toml and about.hbs set the rest.
@@ -58,29 +85,33 @@ impl ForExecutingJobs for DevelopmentShell {
                 command.arg("--output-file").arg(&page);
                 with_artifact(captured(vec![fetch(), command]), &page)
             }
-            (Verb::Build, "hosts") => {
-                let (outcome, system) = build_host(job);
+            Artifact::Hosts => {
+                let (outcome, system) = build_host_of(job);
                 match system {
                     Some(system) => with_artifact(outcome, Path::new(&system)),
                     None => outcome,
                 }
             }
-            (Verb::Check, "tests.hosts") => build_host(job).0,
-            (Verb::Switch, _) => switch(job),
-            (Verb::Check, subject) if subject.starts_with("format.") => check_format(job),
-            _ => match commands(job) {
-                // What the binary or the benchmark prints is the result of run and bench.
-                Ok(mut commands) if matches!(job.verb, Verb::Run | Verb::Bench) => Outcome {
-                    succeeded: commands.iter_mut().all(succeeds),
-                    ..Outcome::default()
-                },
-                Ok(commands) => captured(commands),
-                Err(log) => Outcome {
-                    log,
-                    ..Outcome::default()
-                },
-            },
         }
+    }
+}
+
+/// Runs the commands and captures what they print; or the reason why there are none, as the log.
+fn logged(commands: Result<Vec<Command>, String>) -> Outcome {
+    match commands {
+        Ok(commands) => captured(commands),
+        Err(log) => Outcome {
+            log,
+            ..Outcome::default()
+        },
+    }
+}
+
+/// Runs a program that prints to the terminal itself.
+fn printing(command: &mut Command) -> Outcome {
+    Outcome {
+        succeeded: succeeds(command),
+        ..Outcome::default()
     }
 }
 
@@ -170,12 +201,24 @@ fn build_binaries(mut command: Command) -> Outcome {
     }
 }
 
+/// Builds the system of the host of a job for each host, and returns its store path with the
+/// outcome; with no host, the repository declares none.
+fn build_host_of(job: &Job) -> (Outcome, Option<String>) {
+    match &job.host {
+        Some(host) => build_host(host),
+        None => (
+            Outcome {
+                log: "the repository declares no host\n".to_owned(),
+                ..Outcome::default()
+            },
+            None,
+        ),
+    }
+}
+
 /// Builds the system of a host, and returns its store path with the outcome.
-fn build_host(job: &Job) -> (Outcome, Option<String>) {
-    let output = format!(
-        "outputs.hosts.{}",
-        job.host.as_deref().unwrap_or(&job.subject)
-    );
+fn build_host(host: &str) -> (Outcome, Option<String>) {
+    let output = format!("outputs.hosts.{host}");
     let mut command = Command::new("devenv");
     command.args(["build", &output]);
     unattended(&mut command);
@@ -212,8 +255,8 @@ fn build_host(job: &Job) -> (Outcome, Option<String>) {
 
 /// The two steps of nixos-rebuild switch:
 /// <https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ni/nixos-rebuild-ng/nixos-rebuild.8.scd>
-fn switch(job: &Job) -> Outcome {
-    let (outcome, system) = build_host(job);
+fn switch(host: &str) -> Outcome {
+    let (outcome, system) = build_host(host);
     let Some(system) = system else {
         return outcome;
     };
@@ -237,10 +280,11 @@ fn switch(job: &Job) -> Outcome {
 
 /// Runs a formatter of treefmt.toml on a copy of the files of the repository, so that the
 /// check changes nothing, and fails if the formatter changes one of them or reports an error.
-fn check_format(job: &Job) -> Outcome {
-    let formatter = job.subject.trim_start_matches("format.");
-    let copy =
-        std::env::temp_dir().join(format!("toolchain-{}-{}", job.subject, std::process::id()));
+fn check_format(formatter: &str) -> Outcome {
+    let copy = std::env::temp_dir().join(format!(
+        "toolchain-format.{formatter}-{}",
+        std::process::id()
+    ));
     // A copy that an interrupted run left behind, under the same process number, would add
     // files that the repository no longer holds.
     let _ = std::fs::remove_dir_all(&copy);
@@ -272,124 +316,105 @@ fn check_format(job: &Job) -> Outcome {
     outcome
 }
 
-/// The commands of a job, run in order until one fails; or why there are none, as the log.
-fn commands(job: &Job) -> Result<Vec<Command>, String> {
+/// Runs a check: each arm names the tools of one check, and the compiler requires one for each.
+fn check(check: Check, job: &Job) -> Outcome {
     let filter = |mut command: Command| {
         command.arg("--");
         command.args(&job.filter);
         command
     };
-    let commands = match (job.verb, job.subject.as_str()) {
-        (Verb::Check, "lints.rust") => vec![cargo(
+    // treefmt.toml names each formatter as the member of the format group.
+    let commands = match check {
+        Check::FormatEditorconfig => return check_format("editorconfig"),
+        Check::FormatLineEndings => return check_format("line-endings"),
+        Check::FormatMarkdown => return check_format("markdown"),
+        Check::FormatNix => return check_format("nix"),
+        Check::FormatRust => return check_format("rust"),
+        Check::FormatToml => return check_format("toml"),
+        Check::LintsRust => Ok(vec![cargo(
             "clippy",
             job,
             ["--all-targets", "--", "--deny", "warnings"],
-        )],
-        (Verb::Check, "lints.documentation") => {
+        )]),
+        Check::LintsDocumentation => {
             let mut command = cargo("doc", job, ["--no-deps"]);
             command.env("RUSTDOCFLAGS", "--deny warnings");
-            vec![command]
+            Ok(vec![command])
         }
         // statix takes one path at a time. Both take the files of the repository, not .devenv
         // or target.
-        (Verb::Check, "lints.nix") => nix_lints("check", "--fail")?,
+        Check::LintsNix => nix_lints("check", "--fail"),
         // Every file that Bash runs: those that end in .sh, and .envrc, which direnv runs.
-        (Verb::Check, "lints.shell") => on(
-            tool("shellcheck", ["--shell=bash"]),
-            &repository_files(&["*.sh", ".envrc"])?,
-        )
-        .into_iter()
-        .collect(),
-        (Verb::Check, "lints.spelling") => on(Command::new("typos"), &repository_files(&[])?)
-            .into_iter()
-            .collect(),
-        // actionlint checks the syntax of the workflows, and the scripts of their steps with
-        // ShellCheck; zizmor, their security, without the network: https://docs.zizmor.sh/
-        (Verb::Check, "lints.workflows") => vec![
-            Command::new("actionlint"),
-            tool("zizmor", ["--offline", ".github"]),
-        ],
-        // Known vulnerabilities in Cargo.lock, against the database that devenv.lock pins.
-        // Whether a crate is yanked, only the network can tell.
-        (Verb::Check, "dependencies.advisories") => {
-            let mut command = tool("cargo", ["audit", "--no-fetch", "--no-yanked", "--db"]);
-            command.arg(std::env::var_os("ADVISORY_DATABASE").unwrap_or_default());
-            vec![command]
-        }
-        (
-            Verb::Check,
-            subject @ ("dependencies.bans" | "dependencies.licenses" | "dependencies.sources"),
-        ) => {
-            vec![
-                fetch(),
-                tool(
-                    "cargo",
-                    [
-                        "deny",
-                        "--offline",
-                        "check",
-                        subject.trim_start_matches("dependencies."),
-                    ],
-                ),
-            ]
-        }
-        (Verb::Check, "dependencies.unused") => vec![Command::new("cargo-machete")],
-        // Links to the web need the network: `lychee .` checks them by hand.
-        (Verb::Check, "documents.links") => {
-            vec![tool("lychee", ["--offline", "--no-progress", "."])]
-        }
-        // nextest runs each test in a process of its own, and reports each one: https://nexte.st/
-        // Like `cargo test`, it passes when no test matches the filter: --no-tests=pass.
-        (Verb::Check, "tests.unit") => vec![nextest(job, ["--lib", "--bins"])],
-        (Verb::Check, "tests.integration") => vec![nextest(job, ["--test", "*"])],
-        // nextest does not run the examples of the documentation: https://nexte.st/docs/integrations/doctests/
-        (Verb::Check, "tests.documentation") => vec![filter(cargo("test", job, ["--doc"]))],
-        (Verb::Fix, "lints.rust") => {
-            vec![cargo(
-                "clippy",
-                job,
-                ["--fix", "--allow-dirty", "--allow-staged", "--all-targets"],
-            )]
-        }
-        (Verb::Fix, "lints.nix") => nix_lints("fix", "--edit")?,
-        (Verb::Fix, "lints.spelling") => {
-            on(tool("typos", ["--write-changes"]), &repository_files(&[])?)
+        Check::LintsShell => repository_files(&["*.sh", ".envrc"]).map(|files| {
+            on(tool("shellcheck", ["--shell=bash"]), &files)
                 .into_iter()
                 .collect()
+        }),
+        Check::LintsSpelling => repository_files(&[])
+            .map(|files| on(Command::new("typos"), &files).into_iter().collect()),
+        // actionlint checks the syntax of the workflows, and the scripts of their steps with
+        // ShellCheck; zizmor, their security, without the network: https://docs.zizmor.sh/
+        Check::LintsWorkflows => Ok(vec![
+            Command::new("actionlint"),
+            tool("zizmor", ["--offline", ".github"]),
+        ]),
+        // Known vulnerabilities in Cargo.lock, against the database that devenv.lock pins.
+        // Whether a crate is yanked, only the network can tell.
+        Check::DependenciesAdvisories => {
+            let mut command = tool("cargo", ["audit", "--no-fetch", "--no-yanked", "--db"]);
+            command.arg(std::env::var_os("ADVISORY_DATABASE").unwrap_or_default());
+            Ok(vec![command])
         }
-        // The fixes that zizmor deems safe; actionlint fixes nothing.
-        (Verb::Fix, "lints.workflows") => vec![tool("zizmor", ["--offline", "--fix", ".github"])],
-        (Verb::Fix, "dependencies.unused") => vec![tool("cargo-machete", ["--fix"])],
-        // treefmt.toml names each formatter as the member of the format group.
-        (Verb::Fix, subject) if subject.starts_with("format.") => {
-            vec![tool(
-                "treefmt",
-                ["--formatters", subject.trim_start_matches("format.")],
-            )]
-        }
-        (Verb::Bench, benchmark) => {
-            let mut command = cargo("bench", job, ["--bench", benchmark, "--"]);
-            command.args(&job.filter);
-            match &job.baseline {
-                Some(Baseline::Save(name)) => command.args(["--save-baseline", name]),
-                Some(Baseline::Compare(name)) => command.args(["--baseline", name]),
-                None => &mut command,
-            };
-            vec![command]
-        }
-        (Verb::Run, binary) => {
-            let mut command = cargo("run", job, ["--bin", binary, "--"]);
-            command.args(&job.arguments);
-            vec![command]
-        }
-        _ => {
-            return Err(format!(
-                "no command for {:?} {}: the catalog of the application and this adapter disagree\n",
-                job.verb, job.subject
-            ));
-        }
+        Check::DependenciesBans => Ok(cargo_deny("bans")),
+        Check::DependenciesLicenses => Ok(cargo_deny("licenses")),
+        Check::DependenciesSources => Ok(cargo_deny("sources")),
+        Check::DependenciesUnused => Ok(vec![Command::new("cargo-machete")]),
+        // Links to the web need the network: `lychee .` checks them by hand.
+        Check::DocumentsLinks => Ok(vec![tool("lychee", ["--offline", "--no-progress", "."])]),
+        // nextest runs each test in a process of its own, and reports each one: https://nexte.st/
+        // Like `cargo test`, it passes when no test matches the filter: --no-tests=pass.
+        Check::TestsUnit => Ok(vec![nextest(job, ["--lib", "--bins"])]),
+        Check::TestsIntegration => Ok(vec![nextest(job, ["--test", "*"])]),
+        // nextest does not run the examples of the documentation: https://nexte.st/docs/integrations/doctests/
+        Check::TestsDocumentation => Ok(vec![filter(cargo("test", job, ["--doc"]))]),
+        Check::TestsHosts => return build_host_of(job).0,
     };
-    Ok(commands)
+    logged(commands)
+}
+
+/// The commands of a fix, run in order until one fails; or why there are none, as the log.
+fn fix(fix: Fix, job: &Job) -> Result<Vec<Command>, String> {
+    // treefmt.toml names each formatter as the member of the format group.
+    let treefmt = |formatter: &str| Ok(vec![tool("treefmt", ["--formatters", formatter])]);
+    match fix {
+        Fix::FormatLineEndings => treefmt("line-endings"),
+        Fix::FormatMarkdown => treefmt("markdown"),
+        Fix::FormatNix => treefmt("nix"),
+        Fix::FormatRust => treefmt("rust"),
+        Fix::FormatToml => treefmt("toml"),
+        Fix::LintsRust => Ok(vec![cargo(
+            "clippy",
+            job,
+            ["--fix", "--allow-dirty", "--allow-staged", "--all-targets"],
+        )]),
+        Fix::LintsNix => nix_lints("fix", "--edit"),
+        Fix::LintsSpelling => repository_files(&[]).map(|files| {
+            on(tool("typos", ["--write-changes"]), &files)
+                .into_iter()
+                .collect()
+        }),
+        // The fixes that zizmor deems safe; actionlint fixes nothing.
+        Fix::LintsWorkflows => Ok(vec![tool("zizmor", ["--offline", "--fix", ".github"])]),
+        Fix::DependenciesUnused => Ok(vec![tool("cargo-machete", ["--fix"])]),
+    }
+}
+
+/// One check of cargo-deny, on the crates that Cargo.lock pins.
+fn cargo_deny(check: &str) -> Vec<Command> {
+    vec![
+        fetch(),
+        tool("cargo", ["deny", "--offline", "check", check]),
+    ]
 }
 
 /// A Cargo command for the target, profile and package of the job, or for the whole workspace.
