@@ -77,6 +77,21 @@ fn requests_about_the_session_go_to_the_roles_and_a_pan_does_not() {
 }
 
 #[test]
+fn a_toggle_asks_the_roles_for_the_other_state_of_the_session() {
+    let toggled = |observation: Result<Observation, Refusal>| {
+        let sessions = RecordingSessions::default();
+        let mut presentation =
+            Presentation::new(RecordedObservations::new(vec![observation]), &sessions);
+        presentation.play(Request::TogglePause);
+        sessions.received()
+    };
+    assert_eq!(toggled(Ok(observation(0, true))), [SessionRequest::Resume]);
+    assert_eq!(toggled(Ok(observation(0, false))), [SessionRequest::Pause]);
+    // With no session, the roles refuse the pause.
+    assert_eq!(toggled(Err(Refusal::NoSession)), [SessionRequest::Pause]);
+}
+
+#[test]
 fn a_pan_moves_the_viewpoint_and_grants_nothing() {
     // VIEWPOINT-1: the pan reaches no role.
     let sessions = RecordingSessions::default();

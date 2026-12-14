@@ -19,6 +19,8 @@ pub enum Request {
     Pan(Direction),
     Pause,
     Resume,
+    /// Resumes the session if it is paused, and pauses it otherwise.
+    TogglePause,
     /// Sets how many seconds of the timeline elapse per second of wall-clock time.
     SetPace {
         seconds_per_second: u64,

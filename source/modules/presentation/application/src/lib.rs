@@ -46,11 +46,17 @@ where
     Managing: ForManagingSessions,
 {
     /// The request to the roles that a request of the player makes, if it makes one.
-    fn session_request(request: Request) -> Result<Option<managing::Request>, String> {
+    fn session_request(&self, request: Request) -> Result<Option<managing::Request>, String> {
         Ok(Some(match request {
             Request::StartEmptyUniverse => managing::Request::StartEmptyUniverse,
             Request::Pause => managing::Request::Pause,
             Request::Resume => managing::Request::Resume,
+            // The roles hold whether the session is paused; with no session, they refuse the
+            // pause.
+            Request::TogglePause => match self.observing.observe() {
+                Ok(observation) if observation.paused => managing::Request::Resume,
+                Ok(_) | Err(observing::Refusal::NoSession) => managing::Request::Pause,
+            },
             Request::SetPace { seconds_per_second } => managing::Request::SetPace {
                 nanoseconds_per_second: seconds_per_second
                     .checked_mul(NANOSECONDS_PER_SECOND)
@@ -109,7 +115,7 @@ where
                 playing::Direction::Down => Direction::Down,
             });
         }
-        let feedback = match Self::session_request(request) {
+        let feedback = match self.session_request(request) {
             Ok(Some(session_request)) => self
                 .managing
                 .manage(session_request)
