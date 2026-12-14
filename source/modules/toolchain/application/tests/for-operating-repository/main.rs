@@ -8,7 +8,9 @@ use toolchain_driven_adapter_for_executing_jobs_test_double::RecordingExecutor;
 use toolchain_driven_adapter_for_inspecting_changes_test_double::FixedChanges;
 use toolchain_driven_adapter_for_reading_workspaces_test_double::FixedWorkspace;
 use toolchain_driven_adapter_for_reporting_progress_test_double::RecordingReporter;
-use toolchain_driven_port_for_executing_jobs::{Job, Profile as JobProfile, Verb as JobVerb};
+use toolchain_driven_port_for_executing_jobs::{
+    Artifact, Check, Fix, Job, Profile as JobProfile, Task,
+};
 use toolchain_driven_port_for_reading_workspaces::Workspace;
 use toolchain_driving_port_for_operating_repository::{
     ForOperatingRepository, Profile, Report, Request, UsageError, Verb,
@@ -52,14 +54,14 @@ pub fn request(verb: Verb, subjects: &[&str]) -> Request {
     }
 }
 
-fn subjects_and_targets(jobs: &[Job]) -> Vec<(String, Option<String>)> {
+fn tasks_and_targets(jobs: &[Job]) -> Vec<(Task, Option<String>)> {
     jobs.iter()
-        .map(|job| (job.subject.clone(), job.target.clone()))
+        .map(|job| (job.task.clone(), job.target.clone()))
         .collect()
 }
 
-fn pair(subject: &str, target: Option<&str>) -> (String, Option<String>) {
-    (subject.to_owned(), target.map(str::to_owned))
+fn pair(task: Task, target: Option<&str>) -> (Task, Option<String>) {
+    (task, target.map(str::to_owned))
 }
 
 #[test]
@@ -67,16 +69,16 @@ fn a_group_chooses_its_members_once_for_each_target_that_they_depend_on() {
     let executor = RecordingExecutor::default();
     operate(&request(Verb::Check, &["lints"]), &executor).unwrap();
     assert_eq!(
-        subjects_and_targets(&executor.executed()),
+        tasks_and_targets(&executor.executed()),
         [
-            pair("lints.rust", Some(LINUX)),
-            pair("lints.rust", Some(WINDOWS)),
-            pair("lints.documentation", Some(LINUX)),
-            pair("lints.documentation", Some(WINDOWS)),
-            pair("lints.nix", None),
-            pair("lints.shell", None),
-            pair("lints.spelling", None),
-            pair("lints.workflows", None),
+            pair(Task::Check(Check::LintsRust), Some(LINUX)),
+            pair(Task::Check(Check::LintsRust), Some(WINDOWS)),
+            pair(Task::Check(Check::LintsDocumentation), Some(LINUX)),
+            pair(Task::Check(Check::LintsDocumentation), Some(WINDOWS)),
+            pair(Task::Check(Check::LintsNix), None),
+            pair(Task::Check(Check::LintsShell), None),
+            pair(Task::Check(Check::LintsSpelling), None),
+            pair(Task::Check(Check::LintsWorkflows), None),
         ]
     );
 }
@@ -89,9 +91,10 @@ fn check_with_no_subject_runs_every_check() {
     assert_eq!(jobs.len(), 27);
     assert!(
         jobs.iter()
-            .any(|job| job.subject == "tests.hosts" && job.host.as_deref() == Some("workstation"))
+            .any(|job| job.task == Task::Check(Check::TestsHosts)
+                && job.host.as_deref() == Some("workstation"))
     );
-    assert!(jobs.iter().all(|job| job.verb == JobVerb::Check));
+    assert!(jobs.iter().all(|job| matches!(job.task, Task::Check(_))));
 }
 
 #[test]
@@ -129,20 +132,23 @@ fn a_target_narrows_the_subjects_that_depend_on_it() {
     };
     operate(&request, &executor).unwrap();
     assert_eq!(
-        subjects_and_targets(&executor.executed()),
+        tasks_and_targets(&executor.executed()),
         [
-            pair("lints.rust", Some(WINDOWS)),
-            pair("tests.unit", Some(WINDOWS)),
-            pair("tests.integration", Some(WINDOWS)),
-            pair("tests.documentation", Some(WINDOWS)),
-            pair("tests.hosts", None),
+            pair(Task::Check(Check::LintsRust), Some(WINDOWS)),
+            pair(Task::Check(Check::TestsUnit), Some(WINDOWS)),
+            pair(Task::Check(Check::TestsIntegration), Some(WINDOWS)),
+            pair(Task::Check(Check::TestsDocumentation), Some(WINDOWS)),
+            pair(Task::Check(Check::TestsHosts), None),
         ]
     );
 }
 
 #[test]
 fn check_runs_every_job_and_reports_each_failure() {
-    let executor = RecordingExecutor::failing(&["format.nix", "format.toml"]);
+    let executor = RecordingExecutor::failing(&[
+        Task::Check(Check::FormatNix),
+        Task::Check(Check::FormatToml),
+    ]);
     let report = operate(&request(Verb::Check, &["format"]), &executor).unwrap();
     assert!(!report.succeeded());
     assert_eq!(report.jobs.len(), 6);
@@ -212,24 +218,22 @@ fn fix_keeps_the_members_of_a_group_that_have_a_fix_then_checks_them_again() {
         ..request(Verb::Fix, &["lints"])
     };
     operate(&request, &executor).unwrap();
-    let executed: Vec<(JobVerb, String)> = executor
+    let executed: Vec<Task> = executor
         .executed()
         .into_iter()
-        .map(|job| (job.verb, job.subject))
+        .map(|job| job.task)
         .collect();
-    let fix = |subject: &str| (JobVerb::Fix, subject.to_owned());
-    let check = |subject: &str| (JobVerb::Check, subject.to_owned());
     assert_eq!(
         executed,
         [
-            fix("lints.rust"),
-            fix("lints.nix"),
-            fix("lints.spelling"),
-            fix("lints.workflows"),
-            check("lints.rust"),
-            check("lints.nix"),
-            check("lints.spelling"),
-            check("lints.workflows"),
+            Task::Fix(Fix::LintsRust),
+            Task::Fix(Fix::LintsNix),
+            Task::Fix(Fix::LintsSpelling),
+            Task::Fix(Fix::LintsWorkflows),
+            Task::Check(Check::LintsRust),
+            Task::Check(Check::LintsNix),
+            Task::Check(Check::LintsSpelling),
+            Task::Check(Check::LintsWorkflows),
         ]
     );
 }
@@ -272,10 +276,10 @@ fn build_produces_the_binaries_for_every_target_in_release_by_default() {
     operate(&Request::new(Verb::Build), &executor).unwrap();
     let jobs = executor.executed();
     assert_eq!(
-        subjects_and_targets(&jobs),
+        tasks_and_targets(&jobs),
         [
-            pair("binaries", Some(LINUX)),
-            pair("binaries", Some(WINDOWS))
+            pair(Task::Build(Artifact::Binaries), Some(LINUX)),
+            pair(Task::Build(Artifact::Binaries), Some(WINDOWS))
         ]
     );
     assert!(
@@ -338,8 +342,8 @@ fn bench_measures_every_benchmark_of_the_packages_chosen() {
     };
     toolchain.operate(&request).unwrap();
     assert_eq!(
-        subjects_and_targets(&executor.executed()),
-        [pair("orbits", Some(LINUX))]
+        tasks_and_targets(&executor.executed()),
+        [pair(Task::Bench("orbits".to_owned()), Some(LINUX))]
     );
 }
 
@@ -358,7 +362,10 @@ fn bench_with_no_benchmark_is_an_error() {
 fn switch_activates_a_declared_host_only() {
     let executor = RecordingExecutor::default();
     operate(&request(Verb::Switch, &["workstation"]), &executor).unwrap();
-    assert_eq!(executor.executed()[0].host.as_deref(), Some("workstation"));
+    assert_eq!(
+        executor.executed()[0].task,
+        Task::Switch("workstation".to_owned())
+    );
     assert_eq!(
         operate(&request(Verb::Switch, &["laptop"]), &executor)
             .unwrap_err()
@@ -369,7 +376,7 @@ fn switch_activates_a_declared_host_only() {
 
 #[test]
 fn each_job_is_reported_as_it_runs_and_check_reports_its_results() {
-    let executor = RecordingExecutor::failing(&["format.nix"]);
+    let executor = RecordingExecutor::failing(&[Task::Check(Check::FormatNix)]);
     let reporter = RecordingReporter::default();
     let toolchain = Toolchain::new(
         &executor,

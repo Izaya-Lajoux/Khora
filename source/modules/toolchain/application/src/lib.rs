@@ -2,8 +2,12 @@
 //! runs all of them, and reports each one.
 
 use toolchain_domain::architecture;
-use toolchain_domain::{ARTIFACTS, CHECKS, CargoTarget, Repository, Subject, names_of};
-use toolchain_driven_port_for_executing_jobs::{self as executing, ForExecutingJobs, Job, Outcome};
+use toolchain_domain::{
+    ARTIFACTS, Artifact, CHECKS, CargoTarget, Check, Repository, Subject, names_of,
+};
+use toolchain_driven_port_for_executing_jobs::{
+    self as executing, ForExecutingJobs, Job, Outcome, Task,
+};
 use toolchain_driven_port_for_inspecting_changes::ForInspectingChanges;
 use toolchain_driven_port_for_reading_workspaces::{self as reading, ForReadingWorkspaces};
 use toolchain_driven_port_for_reporting_progress::{
@@ -40,6 +44,28 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
     }
 }
 
+/// A job of an operation: the verb and the subject that describe it, and what runs it.
+struct Step {
+    verb: Verb,
+    subject: String,
+    work: Work,
+}
+
+/// What runs a step: a job of the executor, or the rules of the template, which the toolchain
+/// evaluates itself through the port for-reading-workspaces (ADR 0018).
+enum Work {
+    Job(Job),
+    Architecture,
+}
+
+/// What a subject of the catalog becomes: a task of the executor, or the check of the
+/// architecture.
+#[derive(Clone)]
+enum Action {
+    Execute(Task),
+    Architecture,
+}
+
 impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Reporter, Workspaces>
 where
     Executor: ForExecutingJobs,
@@ -47,7 +73,7 @@ where
     Workspaces: ForReadingWorkspaces,
 {
     /// Runs every job, even after a failure, and reports each one as it runs.
-    fn run(&self, request: &Request, jobs: &[Job]) -> Report {
+    fn run(&self, request: &Request, jobs: &[Step]) -> Report {
         let verb = request.verb;
         let results = match verb {
             Verb::Build => Results::Artifacts,
@@ -62,15 +88,12 @@ where
         let report = Report {
             jobs: jobs
                 .iter()
-                .map(|job| {
-                    let description = describe(job, request.profile);
+                .map(|step| {
+                    let description = describe(step, request.profile);
                     self.reporter.job_started(&description);
-                    let outcome = if job.verb == executing::Verb::Check
-                        && job.subject == "lints.architecture"
-                    {
-                        self.check_architecture()
-                    } else {
-                        self.executor.execute(job)
+                    let outcome = match &step.work {
+                        Work::Job(job) => self.executor.execute(job),
+                        Work::Architecture => self.check_architecture(),
                     };
                     self.reporter.job_finished(Finished {
                         description: &description,
@@ -169,17 +192,18 @@ where
                 };
                 let artifacts = select(ARTIFACTS, names)?;
                 require_relevant_options(request, &artifacts)?;
-                self.expand(
-                    executing::Verb::Build,
-                    &artifacts,
-                    request,
-                    Profile::Release,
-                )
+                let built: Vec<Subject<Action>> = artifacts
+                    .into_iter()
+                    .map(|subject| {
+                        subject.with_kind(Action::Execute(Task::Build(build(subject.kind))))
+                    })
+                    .collect();
+                self.expand(Verb::Build, &built, request, Profile::Release)
             }
             Verb::Check => {
                 let checks = select(CHECKS, &request.subjects)?;
                 require_relevant_options(request, &checks)?;
-                self.expand(executing::Verb::Check, &checks, request, Profile::Dev)
+                self.expand(Verb::Check, &checked(&checks), request, Profile::Dev)
             }
             Verb::Fix => {
                 let fixes = select_fixes(&request.subjects)?;
@@ -190,8 +214,15 @@ where
                             .to_owned(),
                     ));
                 }
-                let mut jobs = self.expand(executing::Verb::Fix, &fixes, request, Profile::Dev);
-                jobs.extend(self.expand(executing::Verb::Check, &fixes, request, Profile::Dev));
+                let fixed: Vec<Subject<Action>> = fixes
+                    .iter()
+                    .filter_map(|subject| {
+                        let fix = fix(subject.kind)?;
+                        Some(subject.with_kind(Action::Execute(Task::Fix(fix))))
+                    })
+                    .collect();
+                let mut jobs = self.expand(Verb::Fix, &fixed, request, Profile::Dev);
+                jobs.extend(self.expand(Verb::Check, &checked(&fixes), request, Profile::Dev));
                 jobs
             }
             Verb::Run => vec![self.run_job(request)?],
@@ -206,14 +237,26 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
     /// One job for each combination of target, package and host that a subject splits along.
     fn expand(
         &self,
-        verb: executing::Verb,
-        subjects: &[Subject],
+        verb: Verb,
+        subjects: &[Subject<Action>],
         request: &Request,
         default: Profile,
-    ) -> Vec<Job> {
+    ) -> Vec<Step> {
         let repository = &self.repository;
         let mut jobs = Vec::new();
         for subject in subjects {
+            let task = match &subject.kind {
+                Action::Execute(task) => task,
+                // It depends on no axis: one job.
+                Action::Architecture => {
+                    jobs.push(Step {
+                        verb,
+                        subject: subject.name.to_owned(),
+                        work: Work::Architecture,
+                    });
+                    continue;
+                }
+            };
             let packages = axis(subject.per_package, &request.packages, &[]);
             let hosts = axis(subject.per_host, &request.hosts, &repository.hosts);
             let profile = subject.profiled.then(|| request.profile.unwrap_or(default));
@@ -222,16 +265,19 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
             for target in &targets {
                 for package in &packages {
                     for host in &hosts {
-                        jobs.push(Job {
+                        jobs.push(Step {
                             verb,
                             subject: subject.name.to_owned(),
-                            target: target.clone(),
-                            package: package.clone(),
-                            host: host.clone(),
-                            profile: profile.map(job_profile),
-                            filter: filter.clone(),
-                            baseline: None,
-                            arguments: Vec::new(),
+                            work: Work::Job(Job {
+                                task: task.clone(),
+                                target: target.clone(),
+                                package: package.clone(),
+                                host: host.clone(),
+                                profile: profile.map(job_profile),
+                                filter: filter.clone(),
+                                baseline: None,
+                                arguments: Vec::new(),
+                            }),
                         });
                     }
                 }
@@ -240,7 +286,7 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
         jobs
     }
 
-    fn run_job(&self, request: &Request) -> Result<Job, UsageError> {
+    fn run_job(&self, request: &Request) -> Result<Step, UsageError> {
         let repository = &self.repository;
         let name = single("binary", &request.subjects)?;
         let names: Vec<String> = repository
@@ -256,20 +302,23 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
             return Err(unknown("binary", name, &names));
         };
         let target = request.targets.first().unwrap_or(&repository.host_target);
-        Ok(Job {
-            verb: executing::Verb::Run,
+        Ok(Step {
+            verb: Verb::Run,
             subject: binary.name.clone(),
-            target: Some(target.clone()),
-            package: Some(binary.package.clone()),
-            host: None,
-            profile: Some(job_profile(request.profile.unwrap_or(Profile::Dev))),
-            filter: None,
-            baseline: None,
-            arguments: request.arguments.clone(),
+            work: Work::Job(Job {
+                task: Task::Run(binary.name.clone()),
+                target: Some(target.clone()),
+                package: Some(binary.package.clone()),
+                host: None,
+                profile: Some(job_profile(request.profile.unwrap_or(Profile::Dev))),
+                filter: None,
+                baseline: None,
+                arguments: request.arguments.clone(),
+            }),
         })
     }
 
-    fn bench_jobs(&self, request: &Request) -> Result<Vec<Job>, UsageError> {
+    fn bench_jobs(&self, request: &Request) -> Result<Vec<Step>, UsageError> {
         let repository = &self.repository;
         let available: Vec<&CargoTarget> = repository
             .benchmarks
@@ -307,33 +356,39 @@ impl<Executor, Changes, Reporter, Workspaces> Toolchain<Executor, Changes, Repor
         let target = request.targets.first().unwrap_or(&repository.host_target);
         Ok(chosen
             .into_iter()
-            .map(|benchmark| Job {
-                verb: executing::Verb::Bench,
+            .map(|benchmark| Step {
+                verb: Verb::Bench,
                 subject: benchmark.name.clone(),
-                target: Some(target.clone()),
-                package: Some(benchmark.package.clone()),
-                host: None,
-                profile: None,
-                filter: request.filter.clone(),
-                baseline: request.baseline.clone().map(job_baseline),
-                arguments: Vec::new(),
+                work: Work::Job(Job {
+                    task: Task::Bench(benchmark.name.clone()),
+                    target: Some(target.clone()),
+                    package: Some(benchmark.package.clone()),
+                    host: None,
+                    profile: None,
+                    filter: request.filter.clone(),
+                    baseline: request.baseline.clone().map(job_baseline),
+                    arguments: Vec::new(),
+                }),
             })
             .collect())
     }
 
-    fn switch_job(&self, request: &Request) -> Result<Job, UsageError> {
+    fn switch_job(&self, request: &Request) -> Result<Step, UsageError> {
         let host = single("host", &request.subjects)?;
         require_known("host", &request.subjects, &self.repository.hosts)?;
-        Ok(Job {
-            verb: executing::Verb::Switch,
+        Ok(Step {
+            verb: Verb::Switch,
             subject: host.to_owned(),
-            target: None,
-            package: None,
-            host: Some(host.to_owned()),
-            profile: None,
-            filter: None,
-            baseline: None,
-            arguments: Vec::new(),
+            work: Work::Job(Job {
+                task: Task::Switch(host.to_owned()),
+                target: None,
+                package: None,
+                host: None,
+                profile: None,
+                filter: None,
+                baseline: None,
+                arguments: Vec::new(),
+            }),
         })
     }
 }
@@ -361,13 +416,16 @@ fn distinct(values: &[String]) -> Vec<String> {
 }
 
 /// The subjects that the names choose, in the order of the catalog; all of them for no name.
-fn select(catalog: &[Subject], names: &[String]) -> Result<Vec<Subject>, UsageError> {
+fn select<Kind: Copy + PartialEq>(
+    catalog: &[Subject<Kind>],
+    names: &[String],
+) -> Result<Vec<Subject<Kind>>, UsageError> {
     if names.is_empty() {
         return Ok(catalog.to_vec());
     }
-    let mut chosen: Vec<Subject> = Vec::new();
+    let mut chosen: Vec<Subject<Kind>> = Vec::new();
     for name in names {
-        let named: Vec<Subject> = catalog
+        let named: Vec<Subject<Kind>> = catalog
             .iter()
             .copied()
             .filter(|subject| subject.is_named(name))
@@ -386,15 +444,15 @@ fn select(catalog: &[Subject], names: &[String]) -> Result<Vec<Subject>, UsageEr
 
 /// The checks that `fix` can correct: a group keeps its members with a fix,
 /// and a member named directly must have one.
-fn select_fixes(names: &[String]) -> Result<Vec<Subject>, UsageError> {
-    let fixable: Vec<Subject> = CHECKS
+fn select_fixes(names: &[String]) -> Result<Vec<Subject<Check>>, UsageError> {
+    let fixable: Vec<Subject<Check>> = CHECKS
         .iter()
         .copied()
-        .filter(|subject| subject.fixable)
+        .filter(|subject| fix(subject.kind).is_some())
         .collect();
     for name in names {
         if let Some(subject) = CHECKS.iter().find(|subject| subject.name == *name)
-            && !subject.fixable
+            && fix(subject.kind).is_none()
         {
             return Err(UsageError(format!(
                 "`{name}` has no fix; expected one of: {}",
@@ -402,9 +460,9 @@ fn select_fixes(names: &[String]) -> Result<Vec<Subject>, UsageError> {
             )));
         }
     }
-    let fixes: Vec<Subject> = select(CHECKS, names)?
+    let fixes: Vec<Subject<Check>> = select(CHECKS, names)?
         .into_iter()
-        .filter(|subject| subject.fixable)
+        .filter(|subject| fix(subject.kind).is_some())
         .collect();
     if fixes.is_empty() {
         return Err(UsageError(format!(
@@ -458,9 +516,12 @@ fn accept_options_of_verb(request: &Request) -> Result<(), UsageError> {
 }
 
 /// Refuses an option that no chosen subject accepts.
-fn require_relevant_options(request: &Request, subjects: &[Subject]) -> Result<(), UsageError> {
-    type Accepts = fn(&Subject) -> bool;
-    let options: [(&str, bool, Accepts); 5] = [
+fn require_relevant_options<Kind>(
+    request: &Request,
+    subjects: &[Subject<Kind>],
+) -> Result<(), UsageError> {
+    type Accepts<Accepted> = fn(&Subject<Accepted>) -> bool;
+    let options: [(&str, bool, Accepts<Kind>); 5] = [
         ("--target", !request.targets.is_empty(), |subject| {
             subject.per_target
         }),
@@ -510,29 +571,34 @@ fn unknown(kind: &str, value: &str, known: &[String]) -> UsageError {
 
 /// The job as a command that runs it alone: the verb, the subject, and the options of the job
 /// that the command line takes. The profile appears only when the request chose it.
-fn describe(job: &Job, profile: Option<Profile>) -> String {
-    use executing::Verb::{Bench, Build, Check, Fix, Run, Switch};
-    let verb = match job.verb {
-        Build => "build",
-        Run => "run",
-        Check => "check",
-        Fix => "fix",
-        Bench => "bench",
-        Switch => "switch",
-    };
-    let mut words = vec![verb.to_owned(), job.subject.clone()];
+fn describe(step: &Step, profile: Option<Profile>) -> String {
+    let mut words = vec![step.verb.name().to_owned(), step.subject.clone()];
+    if let Work::Job(job) = &step.work {
+        options(&mut words, job, profile);
+    }
+    words
+        .iter()
+        .map(|word| quoted(word))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The options of the job that the command line takes.
+fn options(words: &mut Vec<String>, job: &Job, profile: Option<Profile>) {
     let mut option = |name: &str, value: Option<&str>| {
         if let Some(value) = value {
             words.extend([name.to_owned(), value.to_owned()]);
         }
     };
     option("--target", job.target.as_deref());
-    // The binary of run names its package; the host of switch is its subject.
+    // The binary of run names its package.
     option(
         "--package",
-        job.package.as_deref().filter(|_| job.verb != Run),
+        job.package
+            .as_deref()
+            .filter(|_| !matches!(job.task, Task::Run(_))),
     );
-    option("--host", job.host.as_deref().filter(|_| job.verb != Switch));
+    option("--host", job.host.as_deref());
     option(
         "--profile",
         profile.filter(|_| job.profile.is_some()).map(profile_name),
@@ -547,11 +613,85 @@ fn describe(job: &Job, profile: Option<Profile>) -> String {
         words.push("--".to_owned());
         words.extend(job.arguments.iter().cloned());
     }
-    words
+}
+
+/// The checks as the executor runs them, but the architecture, which the toolchain evaluates.
+fn checked(checks: &[Subject<Check>]) -> Vec<Subject<Action>> {
+    checks
         .iter()
-        .map(|word| quoted(word))
-        .collect::<Vec<_>>()
-        .join(" ")
+        .map(|subject| subject.with_kind(check(subject.kind)))
+        .collect()
+}
+
+/// What a check of the catalog becomes.
+const fn check(check: Check) -> Action {
+    use executing::Check as Executed;
+    Action::Execute(Task::Check(match check {
+        Check::LintsArchitecture => return Action::Architecture,
+        Check::FormatEditorconfig => Executed::FormatEditorconfig,
+        Check::FormatLineEndings => Executed::FormatLineEndings,
+        Check::FormatMarkdown => Executed::FormatMarkdown,
+        Check::FormatNix => Executed::FormatNix,
+        Check::FormatRust => Executed::FormatRust,
+        Check::FormatToml => Executed::FormatToml,
+        Check::LintsRust => Executed::LintsRust,
+        Check::LintsDocumentation => Executed::LintsDocumentation,
+        Check::LintsNix => Executed::LintsNix,
+        Check::LintsShell => Executed::LintsShell,
+        Check::LintsSpelling => Executed::LintsSpelling,
+        Check::LintsWorkflows => Executed::LintsWorkflows,
+        Check::DependenciesAdvisories => Executed::DependenciesAdvisories,
+        Check::DependenciesBans => Executed::DependenciesBans,
+        Check::DependenciesLicenses => Executed::DependenciesLicenses,
+        Check::DependenciesSources => Executed::DependenciesSources,
+        Check::DependenciesUnused => Executed::DependenciesUnused,
+        Check::DocumentsLinks => Executed::DocumentsLinks,
+        Check::TestsUnit => Executed::TestsUnit,
+        Check::TestsIntegration => Executed::TestsIntegration,
+        Check::TestsDocumentation => Executed::TestsDocumentation,
+        Check::TestsHosts => Executed::TestsHosts,
+    }))
+}
+
+/// The fix that corrects what a check reports, when the executor offers one.
+const fn fix(check: Check) -> Option<executing::Fix> {
+    use executing::Fix;
+    Some(match check {
+        Check::FormatLineEndings => Fix::FormatLineEndings,
+        Check::FormatMarkdown => Fix::FormatMarkdown,
+        Check::FormatNix => Fix::FormatNix,
+        Check::FormatRust => Fix::FormatRust,
+        Check::FormatToml => Fix::FormatToml,
+        Check::LintsRust => Fix::LintsRust,
+        Check::LintsNix => Fix::LintsNix,
+        Check::LintsSpelling => Fix::LintsSpelling,
+        Check::LintsWorkflows => Fix::LintsWorkflows,
+        Check::DependenciesUnused => Fix::DependenciesUnused,
+        // Their tools report what is wrong and correct nothing.
+        Check::FormatEditorconfig
+        | Check::LintsArchitecture
+        | Check::LintsDocumentation
+        | Check::LintsShell
+        | Check::DependenciesAdvisories
+        | Check::DependenciesBans
+        | Check::DependenciesLicenses
+        | Check::DependenciesSources
+        | Check::DocumentsLinks
+        | Check::TestsUnit
+        | Check::TestsIntegration
+        | Check::TestsDocumentation
+        | Check::TestsHosts => return None,
+    })
+}
+
+/// What an artifact of the catalog becomes.
+const fn build(artifact: Artifact) -> executing::Artifact {
+    match artifact {
+        Artifact::Binaries => executing::Artifact::Binaries,
+        Artifact::Documentation => executing::Artifact::Documentation,
+        Artifact::Hosts => executing::Artifact::Hosts,
+        Artifact::Licenses => executing::Artifact::Licenses,
+    }
 }
 
 /// A word as a POSIX shell reads it back: quoted when it holds a character that the shell treats
