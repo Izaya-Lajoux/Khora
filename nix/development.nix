@@ -59,10 +59,14 @@ in
     pkgs.dos2unix
     pkgs.editorconfig-checker
     pkgs.gh
+    # glslang compiles the shaders of the adapter vulkan of the presentation, from its build
+    # script (ADR 0040); spirv-val, of spirv-tools, validates what it produces, in `check`.
+    pkgs.glslang
     pkgs.lychee
     pkgs.markdownlint-cli2
     pkgs.nixfmt
     pkgs.shellcheck
+    pkgs.spirv-tools
     pkgs.statix
     pkgs.taplo
     pkgs.treefmt
@@ -84,14 +88,27 @@ in
     # winit opens X11 and Wayland at run time rather than linking them, so the window of
     # configurator-interactive finds their libraries here: the feature wayland-dlopen and the crate
     # x11-dl, https://docs.rs/crate/winit/0.30.13/features
+    # ash opens the Vulkan loader at run time too, its feature `loaded`; the loader then finds the
+    # drivers that the host installs: https://docs.rs/ash/0.38.0/ash/struct.Entry.html#method.load
     LD_LIBRARY_PATH = lib.makeLibraryPath [
       pkgs.libx11
       pkgs.libxcursor
       pkgs.libxi
       pkgs.libxkbcommon
       pkgs.libxrandr
+      pkgs.vulkan-loader
       pkgs.wayland
     ];
+
+    # The validation layers of Khronos, which a debug build of configurator-interactive enables
+    # when the loader finds them: VK_LAYER_PATH names where the loader looks for explicit layers,
+    # https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderInterfaceArchitecture.md#table-of-debug-environment-variables
+    VK_LAYER_PATH = "${pkgs.vulkan-validation-layers}/share/vulkan/explicit_layer.d";
+    # lavapipe, the processor of Mesa that emulates a graphics card, beside the drivers of the
+    # host: the tests of the adapter vulkan draw through it with no window and no card.
+    # VK_ADD_DRIVER_FILES adds to the drivers that the loader finds, rather than replace them:
+    # https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderInterfaceArchitecture.md#table-of-debug-environment-variables
+    VK_ADD_DRIVER_FILES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.parsed.cpu.name}.json";
 
     # The advisory database that devenv.lock pins, for `check dependencies.advisories`.
     ADVISORY_DATABASE = inputs.advisory-db;

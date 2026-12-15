@@ -149,7 +149,7 @@ No expected change of the product touches `toolchain`.
 
 | Field | Content |
 | --- | --- |
-| Definition | Turns the situation of a player into something to perceive and to act on, and keeps each offered order bound to its meaning until the player confirms it. Its domain writes dates, paces, masses and distances for the player, masses in kilograms with the uncertainty of G, turns an exact position into metres from an anchor for display, the only rounding of a position for a view, and its drafts of orders turn a mass in kilograms into a mass parameter. |
+| Definition | Turns the situation of a player into something to perceive and to act on, and keeps each offered order bound to its meaning until the player confirms it. Its domain writes dates, paces, masses and distances for the player, masses in kilograms with the uncertainty of G, turns an exact position into metres from an anchor for display, then frames those metres in binary32 for the graphics card, the only roundings of a position for a view, which nothing turns back into a position, and its drafts of orders turn a mass in kilograms into a mass parameter. |
 | Form | Module: the last question, orthogonal to the three other modules under PRESENTATION-1. |
 | Subdomain | Supporting subdomain. |
 | Template node | `presentation/` |
@@ -200,7 +200,7 @@ take one column each.
 | Requires | Nothing. | `for-running-sessions`. | `for-playing-sessions`. | `for-playing-sessions`. | One driving port of another module. | Cargo. |
 | Invariants | Types only (DEPENDENCY-6); a mass parameter is zero or a normal binary32 number greater than zero; an exact position holds a cell code of 63 bits and offsets in [0, 1); a sealed answer gives its payload only with its date. | The only source of elapsed time (CLOCK-1). | One view for each request. | The window holds the loop of the program. | No rule of either module. | The format version 1. |
 | Test of orthogonality | — | Its port has a harness without it. | The batch configuration runs without a window. | Its port has a harness without it. | Each module passes its tests with a test double in place of the connector. | `toolchain` passes its tests with its test double. |
-| Open questions | — | — | — | Which text belongs in the window before Vulkan draws it? | — | — |
+| Open questions | — | — | — | Which text stays in the title once Vulkan draws the view? | — | — |
 | What would refute its form | A function that decides a domain rule. | A rule about the pace. | A rule about what a role allows. | A rule about what a role allows. | A rule of a module. | A rule of the architecture. |
 
 ## Policies of the simulation

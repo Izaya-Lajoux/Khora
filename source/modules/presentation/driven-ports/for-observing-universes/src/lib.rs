@@ -11,6 +11,23 @@ pub struct ObservedBody {
     pub position: ExactPosition,
 }
 
+/// One body in one row of the trail, at its exact position: the presentation rounds it for
+/// display, and only there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ObservedTrailBody {
+    pub identifier: PersistentIdentifier,
+    pub position: ExactPosition,
+    /// The segment of the body: two rows of a body join only within one segment (OBSERVATION-8).
+    pub segment: u64,
+}
+
+/// The bodies at one sampled date of the trail.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ObservedTrailRow {
+    pub date: Date,
+    pub bodies: Vec<ObservedTrailBody>,
+}
+
 /// One observation, with its date and its revision.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Observation {
@@ -22,6 +39,8 @@ pub struct Observation {
     pub pace_nanoseconds_per_second: u64,
     /// The bodies at the revision, in the sequence of their identifiers.
     pub bodies: Vec<ObservedBody>,
+    /// The rows of the trail up to the revision, from the oldest (OBSERVATION-7).
+    pub trail: Vec<ObservedTrailRow>,
 }
 
 /// Why there is nothing to observe.

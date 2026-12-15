@@ -1,12 +1,14 @@
 //! The domain of the presentation: the viewpoint of the player, how a view writes dates, paces,
 //! masses and distances, how a mass in kilograms becomes a mass parameter, the universes that a
-//! player starts, and how an exact position becomes metres for display.
+//! player starts, how an exact position becomes metres for display, how a trail joins its points,
+//! and how a view frames them for the graphics card.
 //!
 //! The simulation and the role carry the mass of a body as its mass parameter μ = G m, and this
 //! domain alone holds G, so that the uncertainty of G reaches what a player reads and never an
 //! orbit: GRAVITY-3 and ADR 0038.
 
-use shared_kernel::{Date, ExactPosition, MassParameter};
+use shared_kernel::{Date, ExactPosition, MassParameter, PersistentIdentifier};
+use std::collections::BTreeMap;
 
 /// The astronomical unit, exact in metres since the IAU 2012 Resolution B2:
 /// <https://www.iau.org/static/resolutions/IAU2012_English.pdf>
@@ -283,6 +285,107 @@ pub fn to_metres(position: ExactPosition, anchor: ExactPosition) -> Option<Displ
     Some(DisplayPosition { metres })
 }
 
+/// One body in one row of the trail, at its exact position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TrailPoint {
+    pub identifier: PersistentIdentifier,
+    pub position: ExactPosition,
+    /// Two points of a body join only within one segment (OBSERVATION-8).
+    pub segment: u64,
+}
+
+/// One line of the trail: the points of one body in one segment, in metres from the anchor, from
+/// the oldest.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrailLine {
+    pub identifier: PersistentIdentifier,
+    pub points: Vec<DisplayPosition>,
+}
+
+/// The lines that join the points of a trail, given row after row from the oldest: one line for
+/// each run of points of one body in one segment, in metres from `anchor`. A point that `to_metres`
+/// cannot place, in another frame than the anchor, ends the line of its body there, so that no
+/// line crosses what the presentation cannot place; a line of fewer than two points draws nothing
+/// and is left out.
+pub fn trail_lines(points: &[TrailPoint], anchor: ExactPosition) -> Vec<TrailLine> {
+    // The lines of each body and segment, in the sequence of the identifiers, then of the
+    // segments, which grow at each event (OBSERVATION-8).
+    let mut lines: BTreeMap<(PersistentIdentifier, u64), Vec<Vec<DisplayPosition>>> =
+        BTreeMap::new();
+    for point in points {
+        let runs = lines
+            .entry((point.identifier, point.segment))
+            .or_insert_with(|| vec![Vec::new()]);
+        match (to_metres(point.position, anchor), runs.last_mut()) {
+            (Some(display), Some(run)) => run.push(display),
+            (None, Some(run)) if !run.is_empty() => runs.push(Vec::new()),
+            (Some(_) | None, _) => {}
+        }
+    }
+    lines
+        .into_iter()
+        .flat_map(|((identifier, _), runs)| {
+            runs.into_iter()
+                .filter(|points| points.len() >= 2)
+                .map(move |points| TrailLine { identifier, points })
+        })
+        .collect()
+}
+
+/// How far from the centre a framed scene reaches: its farthest point lies at 0.9 of the half side
+/// of the view, so that a body drawn there stays whole.
+const FRAMING_REACH: f64 = 0.9;
+
+/// The framing of a view: the plane of the frame, east along its first axis and north along its
+/// second, seen from its third, centred on the anchor of the positions and scaled so that every
+/// position framed lies in the square [-1, 1]² of the view. Orthographic: the third axis of a
+/// position draws nothing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Framing {
+    metres_per_unit: f64,
+}
+
+impl Framing {
+    /// The framing that fits every position of `positions` within its reach. With no position, or
+    /// with every position on the anchor, the half side of the view spans one astronomical unit.
+    pub fn fitting(positions: impl IntoIterator<Item = DisplayPosition>) -> Self {
+        let extent = positions
+            .into_iter()
+            .flat_map(|position| {
+                let [east, north, _] = position.metres();
+                [east.abs(), north.abs()]
+            })
+            .filter(|metres| metres.is_finite())
+            .fold(0.0, f64::max);
+        let half_side = if extent > 0.0 {
+            extent / FRAMING_REACH
+        } else {
+            ASTRONOMICAL_UNIT_METRES as f64
+        };
+        Self {
+            metres_per_unit: half_side,
+        }
+    }
+
+    /// The metres that one unit of the view spans: the half side of the view.
+    pub const fn metres_per_unit(self) -> f64 {
+        self.metres_per_unit
+    }
+
+    /// The position in the space of the view, east then north, in binary32 for the graphics card.
+    /// The division and the rounding to nearest binary32 are the only roundings of the position
+    /// after `to_metres`, and nothing turns the result back into a position (POSITION-3). The cast
+    /// rounds to nearest, ties to even:
+    /// <https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast>.
+    pub fn place(self, position: DisplayPosition) -> [f32; 2] {
+        let [east, north, _] = position.metres();
+        [
+            (east / self.metres_per_unit) as f32,
+            (north / self.metres_per_unit) as f32,
+        ]
+    }
+}
+
 /// A distance for the player: in astronomical units from a thousandth of one, to six decimals,
 /// `0.400000 au`; in kilometres below, to three, `1234.567 km`.
 pub fn written_distance(metres: f64) -> String {
@@ -454,6 +557,70 @@ mod tests {
             ExactPosition::new(PersistentIdentifier { number: 3 }, 21, 0, [0; 3]).unwrap();
         assert_eq!(to_metres(elsewhere, anchor), None);
         assert_eq!(to_metres(coarser, anchor), None);
+    }
+
+    fn trail_point(number: u64, segment: u64, position: ExactPosition) -> TrailPoint {
+        TrailPoint {
+            identifier: PersistentIdentifier { number },
+            position,
+            segment,
+        }
+    }
+
+    /// OBSERVATION-8: three rows of two bodies, given row after row. Body 2 joins its three points
+    /// into one line; body 5 changes segment at the third row, so its line ends at the second, and
+    /// its lone point of the new segment draws nothing; body 7, in another frame at its second
+    /// row, has no line across that row. Each point lies in metres from the anchor.
+    #[test]
+    fn a_trail_joins_the_points_of_a_body_within_one_segment() {
+        let anchor = exact(code([100, 100, 100]), [0.0; 3]);
+        let edge = f64::from(1 << 20);
+        let at = |x: u64| exact(code([100 + x, 100, 100]), [0.0; 3]);
+        let elsewhere = ExactPosition::new(PersistentIdentifier { number: 4 }, 20, 0, [0; 3]);
+        let points = [
+            trail_point(5, 0, at(10)),
+            trail_point(2, 0, at(1)),
+            trail_point(7, 0, at(20)),
+            trail_point(2, 0, at(2)),
+            trail_point(5, 0, at(11)),
+            trail_point(7, 0, elsewhere.unwrap()),
+            trail_point(2, 0, at(3)),
+            trail_point(5, 1, at(12)),
+            trail_point(7, 0, at(22)),
+        ];
+        let lines: Vec<(u64, Vec<f64>)> = trail_lines(&points, anchor)
+            .into_iter()
+            .map(|line| {
+                let east = line.points.iter().map(|point| point.metres()[0] / edge);
+                (line.identifier.number, east.collect())
+            })
+            .collect();
+        assert_eq!(
+            lines,
+            [(2, vec![1.0, 2.0, 3.0]), (5, vec![10.0, 11.0])],
+            "body 7 keeps no line of a single point on either side of its other frame"
+        );
+    }
+
+    /// The farthest position, on either axis of the plane, lies at 0.9 of the half side of the
+    /// view; the third axis does not count; a scene with every body on its anchor spans 1 au.
+    #[test]
+    fn a_framing_fits_the_farthest_position_within_its_margin() {
+        let anchor = exact(code([1_000, 1_000, 1_000]), [0.0; 3]);
+        let edge = f64::from(1 << 20);
+        let east = to_metres(exact(code([1_009, 1_000, 1_000]), [0.0; 3]), anchor).unwrap();
+        let south = to_metres(exact(code([1_000, 997, 1_000]), [0.0; 3]), anchor).unwrap();
+        let above = to_metres(exact(code([1_000, 1_000, 1_500]), [0.0; 3]), anchor).unwrap();
+        let framing = Framing::fitting([east, south, above]);
+        assert_eq!(framing.metres_per_unit(), 9.0 * edge / 0.9);
+        assert_eq!(framing.place(east), [0.9, 0.0]);
+        assert_eq!(framing.place(south), [0.0, -0.3]);
+        assert_eq!(framing.place(above), [0.0, 0.0]);
+        let alone = to_metres(anchor, anchor).unwrap();
+        assert_eq!(
+            Framing::fitting([alone]).metres_per_unit(),
+            ASTRONOMICAL_UNIT_METRES as f64
+        );
     }
 
     #[test]

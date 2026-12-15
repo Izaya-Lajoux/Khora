@@ -9,6 +9,8 @@ flate = "flate"
 pn = "pn"
 # TPIC, the code of space plasma simulations that the bibliography cites.
 tpic = "tpic"
+# tese, the extension of a shader of tessellation evaluation, which glslang reads.
+tese = "tese"
 # French equivalents, in the French column of documentation/reference/glossary.md.
 bord = "bord"
 branche = "branche"

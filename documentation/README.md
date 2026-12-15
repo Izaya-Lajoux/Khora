@@ -75,6 +75,7 @@ The artifacts leave out the packages of `toolchain`.
 | `lints.rust` | Clippy | target | applies its suggestions |
 | `lints.documentation` | rustdoc | target | |
 | `lints.nix` | statix, deadnix | | `statix fix`, `deadnix --edit` |
+| `lints.shaders` | glslang, then spirv-val, on each shader of the repository, compiled afresh into an empty directory | target | |
 | `lints.shell` | ShellCheck | | |
 | `lints.spelling` | typos, as [`typos.toml`](../typos.toml) sets | | corrects the words |
 | `lints.workflows` | actionlint, then zizmor offline, as [`zizmor.yml`](../.github/zizmor.yml) sets | | the safe fixes of zizmor |
@@ -92,7 +93,13 @@ The toolchain behind them lives in
 [`source/modules/toolchain`](../source/modules/toolchain),
 and Cargo builds it on first use.
 The development shell also holds the Rust toolchain,
-the tools of these commands and the Git hooks.
+the tools of these commands and the Git hooks,
+glslang, which the build compiles the shaders with,
+and, for the window on Linux, the Vulkan loader
+and the validation layers of Khronos,
+which a debug build enables when it finds them,
+and lavapipe, the processor of Mesa that emulates a graphics card,
+through which the tests draw with no window.
 A commit fails if the formatters change a staged file,
 if it adds a large file, a secret
 or a name that differs from another only in case,

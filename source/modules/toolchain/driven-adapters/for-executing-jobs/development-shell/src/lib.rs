@@ -323,6 +323,7 @@ fn check(check: Check, job: &Job) -> Outcome {
         // statix takes one path at a time. Both take the files of the repository, not .devenv
         // or target.
         Check::LintsNix => nix_lints("check", "--fail"),
+        Check::LintsShaders => return check_shaders(job),
         // Every file that Bash runs: those that end in .sh, and .envrc, which direnv runs.
         Check::LintsShell => repository_files(&["*.sh", ".envrc"]).map(|files| {
             on(tool("shellcheck", ["--shell=bash"]), &files)
@@ -359,6 +360,74 @@ fn check(check: Check, job: &Job) -> Outcome {
         Check::TestsHosts => return build_host_of(job).0,
     };
     logged(commands)
+}
+
+/// The version of Vulkan that the shaders target, as the build scripts compile them
+/// (source/modules/presentation/driving-adapters/for-playing-sessions/vulkan/build.rs): spirv-val
+/// applies the rules of that environment.
+const SHADER_ENVIRONMENT: &str = "vulkan1.0";
+
+/// The shaders of the repository, by the extensions from which glslang tells their stage:
+/// <https://github.com/KhronosGroup/glslang#execution-of-standalone-wrapper>
+const SHADER_PATTERNS: [&str; 6] = ["*.vert", "*.tesc", "*.tese", "*.geom", "*.frag", "*.comp"];
+
+/// Compiles each shader of the repository with glslang, as the build scripts do, into a
+/// directory of the target directory that the job empties first, then validates each module
+/// with spirv-val. The job reads no module that it did not write in this run, so a module that
+/// an earlier build left proves nothing. The compilation does not depend on the target today:
+/// the job runs for each target so that one that would compile otherwise gets its own check.
+/// With no shader, the job fails, rather than pass on no file.
+fn check_shaders(job: &Job) -> Outcome {
+    let shaders = match repository_files(&SHADER_PATTERNS) {
+        Ok(shaders) => shaders,
+        Err(log) => {
+            return Outcome {
+                log,
+                ..Outcome::default()
+            };
+        }
+    };
+    let directory = target_directory()
+        .join("lints-shaders")
+        .join(job.target.as_deref().unwrap_or("host"));
+    shaders_checked(&shaders, &directory)
+}
+
+/// Compiles the shaders `shaders` into the directory `directory`, which it empties first, and
+/// validates each module that it writes.
+fn shaders_checked(shaders: &[PathBuf], directory: &Path) -> Outcome {
+    let failure = |log: String| Outcome {
+        log,
+        ..Outcome::default()
+    };
+    if shaders.is_empty() {
+        return failure("no shader in the repository\n".to_owned());
+    }
+    if let Err(error) = std::fs::remove_dir_all(directory)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        return failure(format!("{}: {error}\n", directory.display()));
+    }
+    if let Err(error) = std::fs::create_dir_all(directory) {
+        return failure(format!("{}: {error}\n", directory.display()));
+    }
+    let mut commands = Vec::new();
+    for (number, shader) in shaders.iter().enumerate() {
+        let name = shader
+            .file_name()
+            .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+        let module = directory.join(format!("{number}-{name}.spv"));
+        // -V: SPIR-V for Vulkan; --target-env: the version of Vulkan, and so of SPIR-V.
+        let mut compile = tool("glslang", ["-V", "--target-env", SHADER_ENVIRONMENT, "-o"]);
+        compile.arg(&module);
+        commands.extend(on(compile, std::slice::from_ref(shader)));
+        // spirv-val reads one module at a time:
+        // https://github.com/KhronosGroup/SPIRV-Tools#validator
+        let mut validate = tool("spirv-val", ["--target-env", SHADER_ENVIRONMENT]);
+        validate.arg(&module);
+        commands.push(validate);
+    }
+    captured(commands)
 }
 
 /// The commands of a fix, run in order until one fails; or why there are none, as the log.
@@ -539,10 +608,81 @@ mod tests {
         assert!(on(Command::new("typos"), &[]).is_none());
     }
 
+    /// No shader: the job fails rather than pass on nothing, and runs no tool.
+    #[test]
+    fn no_shader_fails_the_check_of_the_shaders() {
+        let outcome = super::shaders_checked(&[], Path::new("unused"));
+        assert!(!outcome.succeeded);
+        assert_eq!(outcome.log, "no shader in the repository\n");
+    }
+
     #[test]
     fn a_file_never_reads_as_an_option() {
         let command = on(Command::new("shellcheck"), &[PathBuf::from("-x.sh")]).unwrap();
         let arguments: Vec<_> = command.get_args().collect();
         assert_eq!(arguments, [Path::new(".").join("-x.sh").as_os_str()]);
+    }
+}
+
+/// The check of the shaders on shaders written for the test, with glslang and spirv-val of the
+/// development shell. Linux only: under Wine, which runs the tests of the target Windows, those
+/// tools of Linux do not start, and these tests do not exist there rather than pass.
+#[cfg(all(test, target_os = "linux"))]
+mod on_linux_with_glslang_and_spirv_val {
+    use super::shaders_checked;
+    use std::path::PathBuf;
+
+    /// A directory of its own for the test `name`, empty, which it removes once done.
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let directory = std::env::temp_dir().join(format!(
+                "toolchain-lints-shaders-{}-{name}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&directory);
+            std::fs::create_dir_all(&directory).expect("a directory for the test");
+            Self(directory)
+        }
+
+        fn shader(&self, name: &str, source: &str) -> PathBuf {
+            let path = self.0.join(name);
+            std::fs::write(&path, source).expect("a shader for the test");
+            path
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    const VALID: &str = "#version 450\nlayout(location = 0) out vec4 colour;\nvoid main() { colour = vec4(1.0); }\n";
+
+    #[test]
+    fn on_linux_a_valid_shader_passes_the_check_of_the_shaders() {
+        let scratch = Scratch::new("valid");
+        let shader = scratch.shader("valid.frag", VALID);
+        let outcome = shaders_checked(&[shader], &scratch.0.join("modules"));
+        assert!(outcome.succeeded, "{}", outcome.log);
+    }
+
+    /// A broken shader fails the job, whatever module an earlier run left: the directory of the
+    /// modules starts empty.
+    #[test]
+    fn on_linux_a_broken_shader_fails_the_check_of_the_shaders() {
+        let scratch = Scratch::new("broken");
+        let valid = scratch.shader("valid.frag", VALID);
+        let modules = scratch.0.join("modules");
+        assert!(shaders_checked(&[valid], &modules).succeeded);
+        let broken = scratch.shader(
+            "valid.frag",
+            "#version 450\nlayout(location = 0) out vec4 colour;\nvoid main() { colour = 1.0; }\n",
+        );
+        let outcome = shaders_checked(&[broken], &modules);
+        assert!(!outcome.succeeded, "{}", outcome.log);
+        assert!(outcome.log.contains("ERROR"), "{}", outcome.log);
     }
 }

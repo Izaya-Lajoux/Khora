@@ -234,15 +234,28 @@ The shared kernel and the three configurators make the other four.
 | `toolchain`, `for-reporting-progress` | — | — | `terminal` | `test-double` |
 | `toolchain`, `for-reading-workspaces` | — | — | `cargo` | `test-double` |
 
-The configurator `interactive` creates one Vulkan device
+Once the driven adapter `vulkan` of `simulation` exists,
+the configurator `interactive` creates one Vulkan device
 and hands it to both `vulkan` adapters,
 so that drawing and computation share the graphics card.
-It also hands the event loop of the window
+Until then, the driving adapter `vulkan` of `presentation`
+creates its device itself,
+and the configurator depends on no binding.
+The configurator hands the event loop of the window
 to the driving adapter `vulkan` of `presentation`,
 which then holds the loop of the program.
 That adapter opens its window through `winit`,
 a cross-platform library that creates windows
-and manages their event loop ([winit][winit]).
+and manages their event loop ([winit][winit]),
+and draws in it through `ash`, a thin binding of Vulkan
+that opens the Vulkan loader at run time ([ash][ash]).
+Its build script compiles its shaders,
+GLSL sources in its directory `shaders/`,
+to SPIR-V with glslang, from the development shell
+([ADR 0040](../../decisions/0040-write-the-shaders-in-glsl.md)),
+and `lints.shaders` compiles them again,
+into a directory that it empties first,
+and validates what it compiles with spirv-val.
 The configurator `batch` runs a session with no person present:
 a script writes to the standard input of `standard-streams`
 and reads the observations on its standard output.
@@ -258,6 +271,8 @@ that the commands of the development shell run.
 
 ## References
 
+- [ash, the crate documentation][ash]
 - [winit, the crate documentation][winit]
 
+[ash]: https://docs.rs/ash/0.38.0/ash/
 [winit]: https://docs.rs/winit/latest/winit/

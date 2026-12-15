@@ -6,7 +6,9 @@ use role_driven_adapter_for_advancing_universes_test_double::ScriptedUniverse;
 use role_driven_adapter_for_reading_universes_test_double::ScriptedFacts;
 use role_driven_port_for_reading_universes::Body;
 use role_driving_port_for_managing_sessions::{ForManagingSessions, Request, StartingUniverse};
-use role_driving_port_for_observing_universes::{ForObservingUniverses, ObservedBody, Refusal};
+use role_driving_port_for_observing_universes::{
+    ForObservingUniverses, ObservedBody, ObservedTrailBody, ObservedTrailRow, Refusal,
+};
 use role_driving_port_for_running_sessions::{Elapsed, ForRunningSessions};
 use shared_kernel::{Date, ExactPosition, MassParameter, PersistentIdentifier};
 
@@ -67,6 +69,39 @@ fn an_observation_states_its_date_and_its_revision_and_holds_the_bodies_of_that_
     assert_eq!(
         observation.bodies,
         [observed(body(2, 0)), observed(body(3, 9))]
+    );
+}
+
+/// OBSERVATION-7: the observation holds the rows of the trail up to its revision, from the oldest,
+/// each body at its exact position and in its segment, read in the same answer as the bodies.
+#[test]
+fn an_observation_holds_the_trail_up_to_its_revision() {
+    let roles = Roles::new(ScriptedUniverse::default(), facts(&[86_400]));
+    roles
+        .manage(Request::Start(StartingUniverse::Empty))
+        .unwrap();
+    roles.run(Elapsed { nanoseconds: 0 }).unwrap();
+    roles
+        .run(Elapsed {
+            nanoseconds: SECOND,
+        })
+        .unwrap();
+    let row = |units, bodies: [Body; 2]| ObservedTrailRow {
+        date: Date { units },
+        bodies: bodies
+            .map(|each| ObservedTrailBody {
+                identifier: each.identifier,
+                position: each.position,
+                segment: 0,
+            })
+            .to_vec(),
+    };
+    assert_eq!(
+        roles.observe().unwrap().trail,
+        [
+            row(0, [body(2, 0), body(3, 8)]),
+            row(86_400, [body(2, 0), body(3, 9)]),
+        ]
     );
 }
 

@@ -15,6 +15,7 @@ pub enum Check {
     LintsRust,
     LintsDocumentation,
     LintsNix,
+    LintsShaders,
     LintsShell,
     LintsSpelling,
     LintsWorkflows,
@@ -168,6 +169,8 @@ pub const CHECKS: &[Subject<Check>] = &[
         .per_target()
         .per_package(),
     subject("lints.nix", Check::LintsNix),
+    // It compiles the shaders afresh for each target, as the build scripts would for it.
+    subject("lints.shaders", Check::LintsShaders).per_target(),
     subject("lints.shell", Check::LintsShell),
     subject("lints.spelling", Check::LintsSpelling),
     subject("lints.workflows", Check::LintsWorkflows),

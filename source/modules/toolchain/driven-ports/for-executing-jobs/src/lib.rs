@@ -37,6 +37,7 @@ pub enum Check {
     LintsRust,
     LintsDocumentation,
     LintsNix,
+    LintsShaders,
     LintsShell,
     LintsSpelling,
     LintsWorkflows,

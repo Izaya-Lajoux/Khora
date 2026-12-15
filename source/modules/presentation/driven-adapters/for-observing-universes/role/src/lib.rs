@@ -1,7 +1,7 @@
 //! The connector from the presentation to the roles, for observations (DEPENDENCY-4).
 
 use presentation_driven_port_for_observing_universes::{
-    ForObservingUniverses, Observation, ObservedBody, Refusal,
+    ForObservingUniverses, Observation, ObservedBody, ObservedTrailBody, ObservedTrailRow, Refusal,
 };
 use role_driving_port_for_observing_universes as role;
 
@@ -25,6 +25,22 @@ impl<Port: role::ForObservingUniverses> ForObservingUniverses for Roles<Port> {
                         identifier: body.identifier,
                         mass_parameter: body.mass_parameter,
                         position: body.position,
+                    })
+                    .collect(),
+                trail: observation
+                    .trail
+                    .into_iter()
+                    .map(|row| ObservedTrailRow {
+                        date: row.date,
+                        bodies: row
+                            .bodies
+                            .into_iter()
+                            .map(|body| ObservedTrailBody {
+                                identifier: body.identifier,
+                                position: body.position,
+                                segment: body.segment,
+                            })
+                            .collect(),
                     })
                     .collect(),
             }),

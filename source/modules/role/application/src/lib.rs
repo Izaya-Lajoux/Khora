@@ -8,7 +8,8 @@ use role_driven_port_for_advancing_universes::{
 use role_driven_port_for_reading_universes::{self as reading, Fields, ForReadingUniverses};
 use role_driving_port_for_managing_sessions::{self as managing, ForManagingSessions};
 use role_driving_port_for_observing_universes::{
-    self as observing, ForObservingUniverses, Observation, ObservedBody,
+    self as observing, ForObservingUniverses, Observation, ObservedBody, ObservedTrailBody,
+    ObservedTrailRow,
 };
 use role_driving_port_for_running_sessions::{
     self as running, Elapsed, ForRunningSessions, Progress,
@@ -166,9 +167,10 @@ fn current_session(
     session.as_mut().ok_or(managing::Refusal::NoSession)
 }
 
-/// A watcher perceives every body of the universe, in its root frame. Any refusal of the universe
-/// leaves the observation unanswered: the revision asked is the one that the session reached, in
-/// the frame that the start named, so none is expected.
+/// A watcher perceives every body of the universe, in its root frame, and the trail of the bodies,
+/// both read in one answer, at one revision. Any refusal of the universe leaves the observation
+/// unanswered: the revision asked is the one that the session reached, in the frame that the start
+/// named, and the trail retains it, so none is expected.
 impl<Universe, Reader: ForReadingUniverses> ForObservingUniverses for Roles<Universe, Reader> {
     fn observe(&self) -> Result<Observation, observing::Refusal> {
         let state = self.state();
@@ -183,6 +185,7 @@ impl<Universe, Reader: ForReadingUniverses> ForObservingUniverses for Roles<Univ
                 scope: reached.root_frame,
                 fields: Fields {
                     bodies: true,
+                    trail: true,
                     ..Fields::default()
                 },
             })
@@ -198,6 +201,23 @@ impl<Universe, Reader: ForReadingUniverses> ForObservingUniverses for Roles<Univ
                 position: body.position,
             })
             .collect();
+        let trail = facts
+            .trail
+            .map_or_else(Vec::new, |trail| trail.rows)
+            .into_iter()
+            .map(|row| ObservedTrailRow {
+                date: row.date,
+                bodies: row
+                    .bodies
+                    .into_iter()
+                    .map(|body| ObservedTrailBody {
+                        identifier: body.identifier,
+                        position: body.position,
+                        segment: body.segment,
+                    })
+                    .collect(),
+            })
+            .collect();
         Ok(Observation {
             date: reached.date,
             revision: reached.revision,
@@ -205,6 +225,7 @@ impl<Universe, Reader: ForReadingUniverses> ForObservingUniverses for Roles<Univ
             paused: session.is_paused(),
             pace_nanoseconds_per_second: session.pace().nanoseconds_per_second,
             bodies,
+            trail,
         })
     }
 }

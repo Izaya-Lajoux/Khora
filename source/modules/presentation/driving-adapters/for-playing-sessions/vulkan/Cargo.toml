@@ -10,6 +10,7 @@ authors.workspace = true
 allowed-external-packages = ["ash", "winit"]
 
 [dependencies]
+ash.workspace = true
 presentation-driving-port-for-playing-sessions.workspace = true
 winit.workspace = true
 
