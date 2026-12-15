@@ -41,7 +41,7 @@ mod swapchain;
 
 use crate::layout::{Point, colour};
 use ash::vk;
-use device::{Base, Gpu, Target};
+use device::{Base, EXT_MAINTENANCE, Gpu, KHR_MAINTENANCE, Maintenance, Target};
 use presentation_driving_port_for_playing_sessions::Drawing;
 use std::fmt;
 use std::time::Duration;
@@ -99,8 +99,9 @@ enum Validation {
 #[derive(Clone, Copy, Debug)]
 struct Settings {
     validation: Validation,
-    /// Whether it uses `VK_EXT_swapchain_maintenance1` when the device offers it.
-    maintenance: bool,
+    /// The names of `swapchain_maintenance1` that it takes when the device offers one, the
+    /// preferred first; none for the fallback.
+    maintenance: &'static [Maintenance],
     /// Whether it ranks a processor that emulates a graphics card, such as lavapipe, first.
     processor_first: bool,
 }
@@ -129,7 +130,7 @@ impl Renderer {
             } else {
                 Validation::Off
             },
-            maintenance: true,
+            maintenance: &[KHR_MAINTENANCE, EXT_MAINTENANCE],
             processor_first: false,
         };
         Self::with(Target::Window(display, handle), settings)
@@ -137,7 +138,7 @@ impl Renderer {
 
     fn with(target: Target, settings: Settings) -> Result<Self, Error> {
         let base = Base::new(target, settings)?;
-        let gpu = Gpu::new(&base, settings)?;
+        let gpu = Gpu::new(&base)?;
         Ok(Self { gpu, base })
     }
 
@@ -296,7 +297,8 @@ mod tests {
 mod on_linux_through_lavapipe {
     use super::*;
     use presentation_driving_port_for_playing_sessions::{DrawnBody, DrawnLine};
-    use std::sync::Arc;
+    use std::ffi::CStr;
+    use std::sync::{Arc, Mutex};
 
     /// A drawing of two bodies and a trail of a few hundred points.
     fn drawing() -> Drawing {
@@ -325,11 +327,10 @@ mod on_linux_through_lavapipe {
         }
     }
 
-    /// Draws frames at three sizes, the swapchain made again between them, and an area of
-    /// none, then drops the renderer: every frame presents, and the validation layers report
-    /// nothing.
-    fn frames_draw_with_no_message(maintenance: bool) {
-        let mut renderer = Renderer::with(
+    /// A renderer on lavapipe, which takes the names `maintenance` of `swapchain_maintenance1`,
+    /// and the messages of validation that it keeps.
+    fn renderer(maintenance: &'static [Maintenance]) -> (Renderer, Arc<Mutex<Vec<String>>>) {
+        let renderer = Renderer::with(
             Target::Headless,
             Settings {
                 validation: Validation::Required,
@@ -338,16 +339,25 @@ mod on_linux_through_lavapipe {
             },
         )
         .expect("lavapipe and the validation layers of the development shell");
-        assert_eq!(
-            renderer.gpu.presentation.maintenance, maintenance,
-            "fences of presentation"
-        );
         let messages = Arc::clone(
             renderer
                 .base
                 .messages
                 .as_ref()
                 .expect("the messages are kept"),
+        );
+        (renderer, messages)
+    }
+
+    /// Draws frames at three sizes, the swapchain made again between them, and an area of
+    /// none, then drops the renderer: every frame presents, and the validation layers report
+    /// nothing. The renderer takes the names `maintenance`, and lavapipe offers both, so it
+    /// takes the first, `taken`.
+    fn frames_draw_with_no_message(maintenance: &'static [Maintenance], taken: Option<&CStr>) {
+        let (mut renderer, messages) = renderer(maintenance);
+        assert_eq!(
+            renderer.gpu.presentation.maintenance, taken,
+            "fences of presentation"
         );
         let drawing = drawing();
         let sizes = [(640, 480), (800, 600), (0, 0), (640, 480)];
@@ -387,13 +397,63 @@ mod on_linux_through_lavapipe {
         assert!(most_retired > 0, "a swapchain was replaced");
     }
 
+    /// The KHR name first, as a window takes it.
     #[test]
     fn on_linux_frames_draw_with_fences_of_presentation_and_no_message_of_validation() {
-        frames_draw_with_no_message(true);
+        frames_draw_with_no_message(
+            &[KHR_MAINTENANCE, EXT_MAINTENANCE],
+            Some(KHR_MAINTENANCE.device),
+        );
+    }
+
+    /// The EXT name alone, as a driver that offers only it.
+    #[test]
+    fn on_linux_frames_draw_with_the_ext_fences_of_presentation_and_no_message_of_validation() {
+        frames_draw_with_no_message(&[EXT_MAINTENANCE], Some(EXT_MAINTENANCE.device));
     }
 
     #[test]
     fn on_linux_frames_draw_by_the_fallback_without_fences_and_no_message_of_validation() {
-        frames_draw_with_no_message(false);
+        frames_draw_with_no_message(&[], None);
+    }
+
+    /// A window shown again draws its next frame on a new swapchain, even at the same size: the
+    /// one that it replaced is retired, and the validation layers report nothing.
+    #[test]
+    fn on_linux_a_window_shown_again_makes_its_swapchain_again() {
+        let (mut renderer, messages) = renderer(&[KHR_MAINTENANCE, EXT_MAINTENANCE]);
+        let drawing = drawing();
+        let size = PhysicalSize::new(640, 480);
+        let draw = |renderer: &mut Renderer| {
+            let drew = renderer.draw(&drawing, size).expect("a frame");
+            assert!(drew, "the frame presents");
+            renderer.gpu.presentation.swapchain.handle
+        };
+        let first = draw(&mut renderer);
+        assert_eq!(
+            draw(&mut renderer),
+            first,
+            "the same swapchain at the same size"
+        );
+        renderer.restored();
+        let again = draw(&mut renderer);
+        assert_ne!(again, first, "a new swapchain once restored");
+        assert_eq!(
+            renderer
+                .gpu
+                .presentation
+                .retired
+                .iter()
+                .map(|retired| retired.handle)
+                .collect::<Vec<_>>(),
+            [first],
+            "the swapchain replaced is retired"
+        );
+        drop(renderer);
+        assert_eq!(
+            *messages.lock().expect("messages"),
+            Vec::<String>::new(),
+            "messages of validation"
+        );
     }
 }

@@ -42,8 +42,9 @@ pub(super) struct Base {
     pub(super) surface: vk::SurfaceKHR,
     pub(super) physical_device: vk::PhysicalDevice,
     queue_family: u32,
-    /// Whether the instance enables the extensions that `VK_EXT_swapchain_maintenance1` needs.
-    maintenance: bool,
+    /// The names of `swapchain_maintenance1` whose instance extensions the instance enables,
+    /// the preferred first.
+    maintenance: Vec<Maintenance>,
 }
 
 /// The instance extension of the surfaces of `target`.
@@ -61,13 +62,93 @@ fn surface_extension(target: &Target) -> Result<&'static CStr, Error> {
     }
 }
 
-/// The instance extensions that `VK_EXT_swapchain_maintenance1` of the device requires:
-/// <https://registry.khronos.org/vulkan/specs/latest/man/html/VK_EXT_swapchain_maintenance1.html>
-const MAINTENANCE_EXTENSIONS: [&CStr; 3] = [
+/// The names of the extension that gives each presentation a fence: the device extension
+/// `swapchain_maintenance1`, and the instance extension `surface_maintenance1` that it requires
+/// under the same prefix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Maintenance {
+    pub(super) device: &'static CStr,
+    surface: &'static CStr,
+}
+
+// Khronos promoted both extensions from EXT to KHR, and a driver may offer either name, such as
+// the driver of AMD for Windows 32.0.31044.16, which offers only the KHR names. The KHR
+// structures and their values of `VkStructureType` are those of EXT under another name, so the
+// structures of ash, which knows only the EXT names, serve both. vk.xml of the Vulkan headers
+// 1.4.363, <https://github.com/KhronosGroup/Vulkan-Headers/blob/main/registry/vk.xml>:
+//   <extension name="VK_EXT_swapchain_maintenance1" … promotedto="VK_KHR_swapchain_maintenance1" …>
+//   <extension name="VK_EXT_surface_maintenance1" … promotedto="VK_KHR_surface_maintenance1" …>
+//   <type category="struct" name="VkPhysicalDeviceSwapchainMaintenance1FeaturesEXT"
+//       alias="VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR" />
+//   <type category="struct" name="VkSwapchainPresentFenceInfoEXT"
+//       alias="VkSwapchainPresentFenceInfoKHR" />
+//   <enum extends="VkStructureType"
+//       name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT"
+//       alias="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR" />
+//   <enum extends="VkStructureType" name="VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_FENCE_INFO_EXT"
+//       alias="VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_FENCE_INFO_KHR" />
+// <https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_swapchain_maintenance1.html>
+
+/// The KHR names, which ash 0.38 does not declare.
+pub(super) const KHR_MAINTENANCE: Maintenance = Maintenance {
+    device: c"VK_KHR_swapchain_maintenance1",
+    surface: c"VK_KHR_surface_maintenance1",
+};
+
+/// The EXT names, as the extensions were first published.
+pub(super) const EXT_MAINTENANCE: Maintenance = Maintenance {
+    device: ash::ext::swapchain_maintenance1::NAME,
+    surface: ash::ext::surface_maintenance1::NAME,
+};
+
+/// The other instance extensions that `swapchain_maintenance1` requires, under either name.
+const MAINTENANCE_REQUIRES: [&CStr; 2] = [
     ash::khr::get_physical_device_properties2::NAME,
     ash::khr::get_surface_capabilities2::NAME,
-    ash::ext::surface_maintenance1::NAME,
 ];
+
+/// The names of the extensions in `properties`.
+fn extension_names(properties: &[vk::ExtensionProperties]) -> Vec<&CStr> {
+    properties
+        .iter()
+        .filter_map(|extension| extension.extension_name_as_c_str().ok())
+        .collect()
+}
+
+/// The instance extensions that `swapchain_maintenance1` needs, among the instance extensions
+/// `offered`, and the names of `accepted` that they serve, the preferred first: every pair
+/// whose instance extension is offered, since the device, chosen later, may offer the device
+/// extension under one name only, which requires the instance extension under the same name.
+/// Nothing when the loader lacks one of `MAINTENANCE_REQUIRES`, or every accepted name.
+fn instance_maintenance(
+    accepted: &[Maintenance],
+    offered: &[&CStr],
+) -> (Vec<&'static CStr>, Vec<Maintenance>) {
+    if !MAINTENANCE_REQUIRES
+        .iter()
+        .all(|extension| offered.contains(extension))
+    {
+        return (Vec::new(), Vec::new());
+    }
+    let kept: Vec<Maintenance> = accepted
+        .iter()
+        .copied()
+        .filter(|names| offered.contains(&names.surface))
+        .collect();
+    if kept.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let mut extensions = MAINTENANCE_REQUIRES.to_vec();
+    extensions.extend(kept.iter().map(|names| names.surface));
+    (extensions, kept)
+}
+
+/// The first of the names `kept` whose device extension the device offers among `offered`.
+fn device_maintenance(kept: &[Maintenance], offered: &[&CStr]) -> Option<Maintenance> {
+    kept.iter()
+        .copied()
+        .find(|names| offered.contains(&names.device))
+}
 
 /// Prints what the validation layers report, on the standard error, and keeps it in the vector
 /// that `messages` points to, if any. It never panics, since a panic cannot cross into the
@@ -173,13 +254,9 @@ impl Base {
             }
             _ => {}
         }
-        let maintenance = settings.maintenance
-            && MAINTENANCE_EXTENSIONS
-                .iter()
-                .all(|extension| has_extension(extension));
-        if maintenance {
-            enabled_extensions.extend(MAINTENANCE_EXTENSIONS);
-        }
+        let (maintenance_extensions, maintenance) =
+            instance_maintenance(settings.maintenance, &extension_names(&extensions));
+        enabled_extensions.extend(maintenance_extensions);
         let enabled_layers = if validated {
             vec![VALIDATION_LAYER.as_ptr()]
         } else {
@@ -452,10 +529,12 @@ fn surface_format(formats: &[vk::SurfaceFormatKHR]) -> Option<vk::SurfaceFormatK
         .copied()
 }
 
-/// Whether the device offers `VK_EXT_swapchain_maintenance1` and its feature.
-fn offers_maintenance(base: &Base) -> Result<bool, Error> {
-    if !base.maintenance {
-        return Ok(false);
+/// The names of `swapchain_maintenance1` that the device offers with its feature, the
+/// preferred first among those whose instance extension the instance enables; `None` when it
+/// offers neither.
+fn offers_maintenance(base: &Base) -> Result<Option<Maintenance>, Error> {
+    if base.maintenance.is_empty() {
+        return Ok(None);
     }
     // SAFETY: the instance lives and lists the device; it enables the extension that reads the
     // features through a chain, whose structures live through the call.
@@ -464,26 +543,26 @@ fn offers_maintenance(base: &Base) -> Result<bool, Error> {
             .instance
             .enumerate_device_extension_properties(base.physical_device)
             .map_err(failed("list the extensions of a graphics card"))?;
-        if !extensions.iter().any(|extension| {
-            extension.extension_name_as_c_str() == Ok(ash::ext::swapchain_maintenance1::NAME)
-        }) {
-            return Ok(false);
-        }
+        let Some(names) = device_maintenance(&base.maintenance, &extension_names(&extensions))
+        else {
+            return Ok(None);
+        };
         let properties2 =
             ash::khr::get_physical_device_properties2::Instance::new(&base.entry, &base.instance);
+        // The structure of EXT is the one of KHR: see `KHR_MAINTENANCE`.
         let mut maintenance = vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT::default();
         {
             let mut features =
                 vk::PhysicalDeviceFeatures2KHR::default().push_next(&mut maintenance);
             properties2.get_physical_device_features2(base.physical_device, &mut features);
         }
-        Ok(maintenance.swapchain_maintenance1 == vk::TRUE)
+        Ok((maintenance.swapchain_maintenance1 == vk::TRUE).then_some(names))
     }
 }
 
 impl Gpu {
-    pub(super) fn new(base: &Base, settings: Settings) -> Result<Self, Error> {
-        let maintenance = settings.maintenance && offers_maintenance(base)?;
+    pub(super) fn new(base: &Base) -> Result<Self, Error> {
+        let maintenance = offers_maintenance(base)?;
         let priorities = [1.0];
         let queues = [vk::DeviceQueueCreateInfo::default()
             .queue_family_index(base.queue_family)
@@ -492,8 +571,8 @@ impl Gpu {
         let mut features = vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT::default()
             .swapchain_maintenance1(true);
         let mut create_info = vk::DeviceCreateInfo::default().queue_create_infos(&queues);
-        if maintenance {
-            extensions.push(ash::ext::swapchain_maintenance1::NAME.as_ptr());
+        if let Some(names) = maintenance {
+            extensions.push(names.device.as_ptr());
             create_info = create_info.push_next(&mut features);
         }
         let create_info = create_info.enabled_extension_names(&extensions);
@@ -517,7 +596,7 @@ impl Gpu {
         let mut gpu = Self {
             presentation: Presentation::new(
                 ash::khr::swapchain::Device::new(&base.instance, &device),
-                maintenance,
+                maintenance.map(|names| names.device),
             ),
             // SAFETY: the device has one queue in that family.
             queue: unsafe { device.get_device_queue(base.queue_family, 0) },
@@ -537,11 +616,13 @@ impl Gpu {
             "vulkan: drawing on {}, in {:?}{}",
             base.device_name(),
             gpu.format.format,
-            if maintenance {
-                ", with fences of presentation (VK_EXT_swapchain_maintenance1)"
-            } else {
-                ", without fences of presentation (the fallback)"
-            }
+            maintenance.map_or_else(
+                || ", without fences of presentation (the fallback)".to_owned(),
+                |names| format!(
+                    ", with fences of presentation ({})",
+                    names.device.to_string_lossy()
+                )
+            )
         );
         gpu.create_render_pass()?;
         gpu.create_pipelines()?;
@@ -553,7 +634,7 @@ impl Gpu {
 impl Drop for Gpu {
     fn drop(&mut self) {
         // SAFETY: once the device is idle, no submission uses what it made; with
-        // `VK_EXT_swapchain_maintenance1`, once the fences of the presentations are signalled, no
+        // `swapchain_maintenance1`, once the fences of the presentations are signalled, no
         // presentation does, and the drop waits for them a second at most, rather than hang the
         // closing of the window. Without it, nothing tells when the presentations are done: the
         // swapchains go once the device is idle, the end that the guide leaves to the device.
@@ -604,6 +685,105 @@ impl Drop for Gpu {
             self.device
                 .destroy_render_pass(self.pipelines.render_pass, None);
             self.device.destroy_device(None);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REQUIRES: [&CStr; 2] = MAINTENANCE_REQUIRES;
+    const BOTH: [Maintenance; 2] = [KHR_MAINTENANCE, EXT_MAINTENANCE];
+
+    /// The instance extensions `REQUIRES`, then `others`.
+    fn offered(others: &[&'static CStr]) -> Vec<&'static CStr> {
+        [REQUIRES.as_slice(), others].concat()
+    }
+
+    #[test]
+    fn a_loader_with_the_khr_names_alone_enables_the_khr_instance_extension() {
+        let (extensions, kept) = instance_maintenance(&BOTH, &offered(&[KHR_MAINTENANCE.surface]));
+        assert_eq!(extensions, offered(&[KHR_MAINTENANCE.surface]));
+        assert_eq!(kept, [KHR_MAINTENANCE]);
+        assert_eq!(
+            device_maintenance(&kept, &[KHR_MAINTENANCE.device]),
+            Some(KHR_MAINTENANCE)
+        );
+    }
+
+    #[test]
+    fn a_loader_with_the_ext_names_alone_enables_the_ext_instance_extension() {
+        let (extensions, kept) = instance_maintenance(&BOTH, &offered(&[EXT_MAINTENANCE.surface]));
+        assert_eq!(extensions, offered(&[EXT_MAINTENANCE.surface]));
+        assert_eq!(kept, [EXT_MAINTENANCE]);
+        assert_eq!(
+            device_maintenance(&kept, &[EXT_MAINTENANCE.device]),
+            Some(EXT_MAINTENANCE)
+        );
+    }
+
+    /// Both instance extensions, since the device may offer either name; the device takes the
+    /// KHR name when it offers both, and the other name when it offers only that one.
+    #[test]
+    fn a_loader_with_both_names_enables_both_and_the_device_prefers_khr() {
+        let surfaces = [KHR_MAINTENANCE.surface, EXT_MAINTENANCE.surface];
+        let (extensions, kept) = instance_maintenance(&BOTH, &offered(&surfaces));
+        assert_eq!(extensions, offered(&surfaces));
+        assert_eq!(kept, BOTH);
+        let devices = [EXT_MAINTENANCE.device, KHR_MAINTENANCE.device];
+        assert_eq!(device_maintenance(&kept, &devices), Some(KHR_MAINTENANCE));
+        assert_eq!(
+            device_maintenance(&kept, &[EXT_MAINTENANCE.device]),
+            Some(EXT_MAINTENANCE)
+        );
+        assert_eq!(device_maintenance(&kept, &[]), None);
+    }
+
+    #[test]
+    fn a_loader_with_neither_name_gives_the_fallback() {
+        assert_eq!(
+            instance_maintenance(&BOTH, &offered(&[])),
+            (Vec::new(), Vec::new())
+        );
+    }
+
+    #[test]
+    fn a_loader_that_lacks_a_required_extension_gives_the_fallback() {
+        for missing in REQUIRES {
+            let surfaces = [KHR_MAINTENANCE.surface, EXT_MAINTENANCE.surface];
+            let offered: Vec<&CStr> = offered(&surfaces)
+                .into_iter()
+                .filter(|&extension| extension != missing)
+                .collect();
+            assert_eq!(
+                instance_maintenance(&BOTH, &offered),
+                (Vec::new(), Vec::new()),
+                "without {missing:?}"
+            );
+        }
+    }
+
+    /// No names accepted, as the fallback asks, enables nothing.
+    #[test]
+    fn no_accepted_name_enables_nothing() {
+        let surfaces = [KHR_MAINTENANCE.surface, EXT_MAINTENANCE.surface];
+        assert_eq!(
+            instance_maintenance(&[], &offered(&surfaces)),
+            (Vec::new(), Vec::new())
+        );
+    }
+
+    /// A device that offers only the name whose instance extension the loader lacks: that name
+    /// would need an instance extension that the instance does not enable.
+    #[test]
+    fn a_device_name_whose_instance_extension_is_absent_is_not_taken() {
+        for (instance, device) in [
+            (KHR_MAINTENANCE, EXT_MAINTENANCE),
+            (EXT_MAINTENANCE, KHR_MAINTENANCE),
+        ] {
+            let (_, kept) = instance_maintenance(&BOTH, &offered(&[instance.surface]));
+            assert_eq!(device_maintenance(&kept, &[device.device]), None);
         }
     }
 }

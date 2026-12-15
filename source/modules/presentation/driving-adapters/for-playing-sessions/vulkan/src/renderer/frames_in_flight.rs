@@ -288,7 +288,7 @@ impl Gpu {
         };
         // The first image presented, acquired again: once the submission that waits on this
         // acquisition is done, so is that first presentation, and the retired swapchains may go.
-        if !self.presentation.maintenance
+        if self.presentation.maintenance.is_none()
             && self.presentation.first_presented == Some(image)
             && !self.presentation.retired.is_empty()
         {
