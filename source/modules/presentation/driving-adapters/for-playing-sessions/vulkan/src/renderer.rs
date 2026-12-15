@@ -298,6 +298,15 @@ impl Base {
             (Validation::Wanted, false, _) => {
                 eprintln!("vulkan: no validation layers: drawing without them");
             }
+            (Validation::Wanted, true, true) => {
+                eprintln!("vulkan: drawing under the validation layers, synchronisation included");
+            }
+            (Validation::Wanted, true, false) => {
+                eprintln!(
+                    "vulkan: drawing under the validation layers, without their messages or their \
+                     validation of synchronisation"
+                );
+            }
             _ => {}
         }
         let maintenance = settings.maintenance
@@ -736,9 +745,9 @@ impl Gpu {
             base.device_name(),
             gpu.format.format,
             if maintenance {
-                ", with fences of presentation"
+                ", with fences of presentation (VK_EXT_swapchain_maintenance1)"
             } else {
-                ""
+                ", without fences of presentation (the fallback)"
             }
         );
         gpu.create_render_pass()?;
