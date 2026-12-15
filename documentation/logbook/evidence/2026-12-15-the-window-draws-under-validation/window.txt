@@ -1,0 +1,20 @@
+Profile: dev, unoptimised, debug assertions on (cargo build --target x86_64-pc-windows-gnu -p configurator-interactive at c19ef5a), run natively on Windows
+Compiler: rustc 1.102.0-nightly (61893d563 2026-12-04)
+Processor: AMD Ryzen 9 9900X 12-Core Processor; graphics card AMD Radeon RX 9070 XT, driver 32.0.31044.16; Windows 11 build 26200; Vulkan SDK 1.4.363.1
+Date: 2026-12-15 11:32 UTC
+
+shown        816x639   Khôra · date: day 2, 20:50:08 · revision: 121 · pace: 1 day per second · body 2: 0.404524 au from body 1 · viewpoint: 0 m east, 0 m north
+minimised    160x28    Khôra · date: day 5, 00:02:08 · revision: 211 · pace: 1 day per second · body 2: 0.413520 au from body 1 · viewpoint: 0 m east, 0 m north
+restored     816x639   Khôra · date: day 7, 02:05:52 · revision: 299 · pace: 1 day per second · body 2: 0.426479 au from body 1 · viewpoint: 0 m east, 0 m north
+hidden       816x639   Khôra · date: day 10, 04:37:20 · revision: 430 · pace: 1 day per second · body 2: 0.452142 au from body 1 · viewpoint: 0 m east, 0 m north
+unhidden     816x639   Khôra · date: day 12, 06:41:04 · revision: 518 · pace: 1 day per second · body 2: 0.472766 au from body 1 · viewpoint: 0 m east, 0 m north
+larger      1280x800   Khôra · date: day 14, 10:27:12 · revision: 609 · pace: 1 day per second · body 2: 0.496237 au from body 1 · viewpoint: 0 m east, 0 m north
+smaller      420x300   Khôra · date: day 16, 14:13:20 · revision: 700 · pace: 1 day per second · body 2: 0.521336 au from body 1 · viewpoint: 0 m east, 0 m north
+exit code 0
+--- layers that the loader inserted
+[Vulkan Loader] INFO | LAYER:   Insert instance layer "VK_LAYER_KHRONOS_validation" (C:\VulkanSDK\1.4.363.1\Bin\VkLayer_khronos_validation.dll)
+[Vulkan Loader] INFO | LAYER:   Insert instance layer "VK_LAYER_OBS_HOOK" (C:\ProgramData\obs-studio-hook\graphics-hook64.dll)
+[Vulkan Loader] INFO | LAYER:   Insert instance layer "VK_LAYER_AMD_switchable_graphics" (C:\WINDOWS\System32\DriverStore\FileRepository\amdvlk.inf_amd64_84e67d07ae71bda8\amdvlk64.dll)
+--- lines of the program
+vulkan: drawing under the validation layers, synchronisation included
+vulkan: drawing on AMD Radeon RX 9070 XT, in R8G8B8A8_SRGB, without fences of presentation (the fallback)

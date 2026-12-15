@@ -50,3 +50,4 @@ and states its fact in place of a question and a result.
 | 2026-12-14 | [Small additions to a binary32 offset](2026-12-14-small-additions-to-a-binary32-offset.md) | Measurement |
 | 2026-12-14 | [The disc before its renderer](2026-12-14-the-disc-before-its-renderer.md) | Measurement |
 | 2026-12-14 | [Pulls in double precision hold the century](2026-12-14-pulls-in-double-precision-hold-the-century.md) | Measurement |
+| 2026-12-15 | [The window draws under validation](2026-12-15-the-window-draws-under-validation.md) | Measurement |
