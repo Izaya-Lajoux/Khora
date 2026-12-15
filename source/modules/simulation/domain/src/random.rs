@@ -1,11 +1,14 @@
-//! The draws that round the state: ROUNDING-2, ADR 0028 and ADR 0031.
+//! The keyed draws: those that round the state, ROUNDING-2, ADR 0028 and ADR 0031, and those of
+//! the members of a population, POPULATION-5 and ADR 0032.
 //!
 //! A draw comes from the counter-based generator Philox4x32-10 (Salmon, Moraes, Dror and Shaw,
 //! 2011, <https://doi.org/10.1145/2063384.2063405>), so it follows from its inputs alone, with no
 //! shared state, in any schedule and on any worker. Its key holds what is the same for every
 //! subject of one update: the seed of the universe, the purpose of the draw and the index of the
 //! update. Its counter holds what tells the subjects and the dates apart: the persistent
-//! identifier of the subject and the date, 64 bits each.
+//! identifier of the subject and the date, 64 bits each. A member of a population draws once, for
+//! its initial attributes: the key of its population takes the place of the index of the update,
+//! and its counter holds its ordinal and the index of the block of four words.
 //!
 //! The layout of the key and of the counter is part of the generator: a change of it, such as a
 //! wider date, changes every draw, so it is versioned with the generator (ADR 0032).
@@ -28,14 +31,38 @@ const GOLDEN_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
 pub enum Purpose {
     /// The offset of a position after a drift: one word per axis.
     OffsetAfterDrift,
+    /// The torus of a member of a population and its angles on it: two blocks of four words.
+    MemberOrbit,
 }
 
 impl Purpose {
     const fn code(self) -> u64 {
         match self {
             Self::OffsetAfterDrift => 1,
+            Self::MemberOrbit => 2,
         }
     }
+}
+
+/// The stable key of a member: the key of its population and its ordinal (POPULATION-5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct MemberKey {
+    pub population: u64,
+    pub ordinal: u64,
+}
+
+/// The block `block` of four words that the member `member` draws for `purpose` in the universe
+/// of `seed`: they follow from these inputs alone (POPULATION-5).
+pub fn member_draw(seed: u64, purpose: Purpose, member: MemberKey, block: u32) -> [u32; 4] {
+    philox_4x32_10(
+        [
+            member.ordinal as u32,
+            (member.ordinal >> 32) as u32,
+            block,
+            0,
+        ],
+        key(seed, purpose.code(), member.population),
+    )
 }
 
 /// One update of the state at one date: what every subject of the update shares in its draws.
@@ -173,11 +200,11 @@ mod tests {
             }
             .draw(SUBJECT),
             UPDATE.draw(PersistentIdentifier { number: 43 }),
-            // A second purpose does not exist yet: its code alone.
-            philox_4x32_10(
-                counter(SUBJECT, UPDATE.date),
-                key(UPDATE.seed, 2, UPDATE.draw_index),
-            ),
+            Update {
+                purpose: Purpose::MemberOrbit,
+                ..UPDATE
+            }
+            .draw(SUBJECT),
         ];
         for other in others {
             assert!(
@@ -186,6 +213,54 @@ mod tests {
             );
         }
         assert_eq!(UPDATE.draw(SUBJECT), draw);
+    }
+
+    /// The draw of a member changes with the seed, the purpose, the key of its population, both
+    /// words of its ordinal and the block, and with nothing else.
+    #[test]
+    fn the_draw_of_a_member_changes_with_each_of_its_inputs() {
+        const MEMBER: MemberKey = MemberKey {
+            population: 7,
+            ordinal: 42,
+        };
+        let draw = member_draw;
+        let first = draw(0x5EED, Purpose::MemberOrbit, MEMBER, 0);
+        let others = [
+            draw(0x5EEE, Purpose::MemberOrbit, MEMBER, 0),
+            draw(0x5EED, Purpose::OffsetAfterDrift, MEMBER, 0),
+            draw(
+                0x5EED,
+                Purpose::MemberOrbit,
+                MemberKey {
+                    population: 8,
+                    ..MEMBER
+                },
+                0,
+            ),
+            draw(
+                0x5EED,
+                Purpose::MemberOrbit,
+                MemberKey {
+                    ordinal: 43,
+                    ..MEMBER
+                },
+                0,
+            ),
+            draw(
+                0x5EED,
+                Purpose::MemberOrbit,
+                MemberKey {
+                    ordinal: 42 | 1 << 32,
+                    ..MEMBER
+                },
+                0,
+            ),
+            draw(0x5EED, Purpose::MemberOrbit, MEMBER, 1),
+        ];
+        for other in others {
+            assert_ne!(first, other);
+        }
+        assert_eq!(draw(0x5EED, Purpose::MemberOrbit, MEMBER, 0), first);
     }
 
     /// The identifier and the date fill all 64 bits of the counter: their high words count too.
