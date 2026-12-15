@@ -1,11 +1,12 @@
 //! The domain of the simulation: the universe and its timeline, the bodies in the cells of their
 //! reference frame, with the keyed draws that round their state, their gravity and the integrator
-//! that advances them, the recipe of two bodies on one orbit, the catalogue of the phenomena and
-//! their levels, the trail of the bodies, and the tori of the galactic populations in their
-//! potential.
+//! that advances them, the recipe of two bodies on one orbit, the exact state from which a
+//! universe starts as from a checkpoint, the catalogue of the phenomena and their levels, the
+//! trail of the bodies, and the tori of the galactic populations in their potential.
 
 pub mod bodies;
 pub mod catalogue;
+pub mod exact_state;
 #[cfg(test)]
 pub(crate) mod fixtures;
 pub mod gravity;
@@ -20,10 +21,11 @@ pub mod two_body;
 
 use crate::bodies::Bodies;
 use crate::catalogue::GravityLevel;
+use crate::exact_state::{ExactState, ExactStateError};
 use crate::gravity::shortest_dynamical_time;
 use crate::integrator::{Integrator, IntegratorError, chosen_step};
 use crate::trail::{SAMPLES_PER_DYNAMICAL_TIME, Trail, TrailBody, TrailRow, sampling_stride};
-use crate::two_body::{TwoBody, TwoBodyError};
+use crate::two_body::{PRIMARY, SECONDARY, TwoBody, TwoBodyError};
 use shared_kernel::{Date, MassParameter, PersistentIdentifier, Revision};
 use std::collections::BTreeMap;
 
@@ -93,6 +95,62 @@ struct Run {
     segments: BTreeMap<PersistentIdentifier, u64>,
 }
 
+impl Run {
+    /// The unit of the dates of every universe so far.
+    const UNIT: DateUnit = DateUnit::SECOND;
+
+    /// The run of `bodies` from the epoch, with the draws of `seed`, at the exact level, with the
+    /// step that `chosen_step` gives them at the start; or `None` without a pair that pulls or
+    /// with a step below one unit of the date.
+    fn new(bodies: Bodies, seed: u64) -> Option<Self> {
+        let step = chosen_step(&bodies, Self::UNIT.seconds())?;
+        // `chosen_step` found a pair that pulls, so the time exists.
+        let bound = shortest_dynamical_time(&bodies).unwrap_or(0.0) / SAMPLES_PER_DYNAMICAL_TIME;
+        let mut sampling_steps: u64 = 1;
+        // Each product is a power of two times the step: exact.
+        while sampling_steps < 1 << 62 && (2 * sampling_steps) as f64 * step.duration() <= bound {
+            sampling_steps *= 2;
+        }
+        let segments = bodies.identifiers().iter().map(|each| (*each, 0)).collect();
+        Some(Self {
+            integrator: Integrator::new(bodies, step, seed, Date { units: 0 }, GravityLevel::Exact),
+            sampling_steps,
+            segments,
+        })
+    }
+}
+
+/// The identifier of the root frame of a universe of the bodies `identifiers`: the least above
+/// theirs, or 1 with no body (IDENTITY-1); or `None` when a body holds the largest identifier,
+/// which leaves none above it. Adding to it would wrap to 0, which a body may hold.
+pub(crate) const fn root_frame_after(
+    identifiers: &[PersistentIdentifier],
+) -> Option<PersistentIdentifier> {
+    let mut largest = 0;
+    let mut index = 0;
+    while index < identifiers.len() {
+        if identifiers[index].number > largest {
+            largest = identifiers[index].number;
+        }
+        index += 1;
+    }
+    match largest.checked_add(1) {
+        Some(number) => Some(PersistentIdentifier { number }),
+        None => None,
+    }
+}
+
+/// The root frame of an empty universe, and that of a universe of two bodies, numbered
+/// `two_body::PRIMARY` and `two_body::SECONDARY`: evaluated when the crate compiles.
+const ROOT_OF_NO_BODY: PersistentIdentifier = match root_frame_after(&[]) {
+    Some(root) => root,
+    None => panic!("1 follows 0"),
+};
+const ROOT_OF_TWO_BODIES: PersistentIdentifier = match root_frame_after(&[PRIMARY, SECONDARY]) {
+    Some(root) => root,
+    None => panic!("an identifier lies above those of the two bodies"),
+};
+
 /// The row of `bodies` at `date`, written by the commit of `revision`, in the sequence of the
 /// identifiers.
 fn row(
@@ -143,11 +201,8 @@ impl Universe {
     /// empty universe. A sequence never collides, where an identifier drawn from the seed could
     /// meet that of a body.
     pub fn start(recipe: Recipe) -> Result<Self, StartError> {
-        let unit = DateUnit::SECOND;
-        let epoch = Date { units: 0 };
-        let first = Revision { number: 0 };
-        let run = match recipe {
-            Recipe::Empty => None,
+        let (run, root_frame) = match recipe {
+            Recipe::Empty => (None, ROOT_OF_NO_BODY),
             Recipe::TwoBody {
                 primary,
                 secondary,
@@ -157,55 +212,45 @@ impl Universe {
             } => {
                 let orbit = TwoBody::new(primary, secondary, semi_major_axis, eccentricity)
                     .map_err(StartError::TwoBody)?;
-                let bodies = orbit.bodies().clone();
-                let step =
-                    chosen_step(&bodies, unit.seconds()).ok_or(StartError::StepBelowTheUnit)?;
-                // `chosen_step` found a pair that pulls, so the time exists.
-                let bound =
-                    shortest_dynamical_time(&bodies).unwrap_or(0.0) / SAMPLES_PER_DYNAMICAL_TIME;
-                let mut sampling_steps: u64 = 1;
-                // Each product is a power of two times the step: exact.
-                while sampling_steps < 1 << 62
-                    && (2 * sampling_steps) as f64 * step.duration() <= bound
-                {
-                    sampling_steps *= 2;
-                }
-                let segments = bodies.identifiers().iter().map(|each| (*each, 0)).collect();
-                Some(Run {
-                    integrator: Integrator::new(bodies, step, seed, epoch, GravityLevel::Exact),
-                    sampling_steps,
-                    segments,
-                })
+                let run =
+                    Run::new(orbit.bodies().clone(), seed).ok_or(StartError::StepBelowTheUnit)?;
+                (Some(run), ROOT_OF_TWO_BODIES)
             }
         };
-        let (root_frame, trail) = match &run {
-            None => (
-                PersistentIdentifier { number: 1 },
-                Trail::new(TrailRow {
-                    revision: first,
-                    date: epoch,
-                    bodies: Vec::new(),
-                }),
-            ),
-            Some(run) => {
-                let bodies = run.integrator.state();
-                let largest = bodies.identifiers().iter().map(|each| each.number).max();
-                (
-                    PersistentIdentifier {
-                        number: largest.unwrap_or_default() + 1,
-                    },
-                    Trail::new(row(bodies, &run.segments, first, epoch)),
-                )
-            }
-        };
-        Ok(Self {
-            unit,
+        Ok(Self::at_the_epoch(run, root_frame))
+    }
+
+    /// A universe at the epoch of its timeline, from the exact state `state`: its bodies, in its
+    /// root frame, which takes the identifier after theirs, as `start` numbers it. It is the
+    /// start from a checkpoint of documentation/reference/architecture/ports.md, on the side of
+    /// the domain (`crate::exact_state`).
+    pub fn start_from_exact_state(state: &ExactState) -> Result<Self, ExactStateError> {
+        let (root_frame, bodies) = state.bodies()?;
+        let run = Run::new(bodies, state.seed).ok_or(ExactStateError::StepBelowTheUnit)?;
+        Ok(Self::at_the_epoch(Some(run), root_frame))
+    }
+
+    /// The universe of `run`, or an empty one, in the root frame `root_frame`, at the epoch, its
+    /// first revision committed.
+    fn at_the_epoch(run: Option<Run>, root_frame: PersistentIdentifier) -> Self {
+        let epoch = Date { units: 0 };
+        let first = Revision { number: 0 };
+        let trail = Trail::new(match &run {
+            None => TrailRow {
+                revision: first,
+                date: epoch,
+                bodies: Vec::new(),
+            },
+            Some(run) => row(run.integrator.state(), &run.segments, first, epoch),
+        });
+        Self {
+            unit: Run::UNIT,
             date: epoch,
             revision: first,
             root_frame,
             run,
             trail,
-        })
+        }
     }
 
     pub const fn unit(&self) -> DateUnit {

@@ -114,9 +114,10 @@ impl TwoBody {
                 mass_parameter: secondary,
             },
         ];
+        // A speed that is not finite gives a velocity that `Bodies::new` refuses in `bodies_in`.
         let bodies = bodies_in(&initial, frame)?;
         let positions = bodies.positions();
-        if positions[0] == positions[1] || !speed.is_finite() {
+        if positions[0] == positions[1] {
             return Err(TwoBodyError::OrbitBeyondTheFrame);
         }
         Ok(Self { initial, bodies })

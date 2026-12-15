@@ -42,6 +42,9 @@ pub enum BodiesError {
     LeafEdgeBeyondTolerance,
     /// Two bodies with one identifier, which would leave their sequence undecided.
     DuplicateIdentifier(PersistentIdentifier),
+    /// A body whose velocity has a component that is not a finite number: its first drift would
+    /// carry it to no position.
+    VelocityNotFinite(PersistentIdentifier),
     /// A body that the drift would take out of the frame; no body moved.
     LeavesTheFrame(PersistentIdentifier),
 }
@@ -75,6 +78,12 @@ impl Bodies {
         identifiers.sort_unstable();
         if let Some(pair) = identifiers.windows(2).find(|pair| pair[0] == pair[1]) {
             return Err(BodiesError::DuplicateIdentifier(pair[0]));
+        }
+        if let Some(body) = bodies
+            .iter()
+            .find(|body| !body.velocity.iter().all(|component| component.is_finite()))
+        {
+            return Err(BodiesError::VelocityNotFinite(body.identifier));
         }
         // With unique identifiers the order is total, so an unstable sort gives one sequence.
         bodies.sort_unstable_by_key(|body| (body.position.key(), body.identifier));
@@ -457,6 +466,31 @@ mod tests {
                 number: 5
             }))
         );
+    }
+
+    /// A velocity with a component that is not finite, NaN, +∞ or −∞, on any axis, is refused,
+    /// naming its body; the largest finite component is accepted.
+    #[test]
+    fn the_columns_refuse_a_velocity_that_is_not_finite() {
+        let frame = ReferenceFrame::new(0).unwrap();
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for axis in 0..3 {
+                let mut velocity = [0.0; 3];
+                velocity[axis] = value;
+                let bodies = [
+                    body(1, [1, 1, 1], [0.5; 3], [0.0; 3]),
+                    body(2, [2, 2, 2], [0.5; 3], velocity),
+                ];
+                assert_eq!(
+                    Bodies::new(frame, bodies),
+                    Err(BodiesError::VelocityNotFinite(PersistentIdentifier {
+                        number: 2
+                    })),
+                    "{velocity:?}"
+                );
+            }
+        }
+        assert!(Bodies::new(frame, [body(1, [1, 1, 1], [0.5; 3], [f64::MAX; 3])]).is_ok());
     }
 
     /// A kick adds the acceleration times the duration to the velocity, in binary64, in the
