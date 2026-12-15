@@ -29,6 +29,8 @@ Who builds the tori, and in what form does Khôra evaluate them?
 - Few numbers per star read on the card in each frame.
 - A population that stays in equilibrium.
 - No obligation on the licence of Khôra.
+- No external program in the making of the model:
+  papers are cited, not run.
 
 ## Considered Options
 
@@ -50,9 +52,9 @@ that takes over a member made explicit, in the same potential,
 and the builder fits the series of a torus to an integrated orbit,
 as Sanders and Binney fit a generating function
 ([Sanders and Binney, 2014][o2gf]).
-The construction runs once per version of the recipe;
-AGAMA serves once to export the potential of the model,
-then as the reference that checks the tori.
+The construction runs once per version of the recipe,
+in the potential that Khôra computes for the model;
+the integration of Khôra is the reference that checks the tori.
 
 | Part | Choice |
 | --- | --- |
@@ -128,6 +130,8 @@ and its angles have the same bits on the processor and on the card
 - Bad, because the tori then come from another potential code
   than the one that integrates explicit members
   ([POPULATION-7](../reference/specification/galaxy.md)).
+- Bad, because an external program then takes part
+  in the making of the model.
 
 ### A port of the torus builder of AGAMA to Rust
 
@@ -142,6 +146,8 @@ and its angles have the same bits on the processor and on the card
 
 - Good, because no torus code is written
   ([Binney, Wright and Vasiliev, 2025][agama-tori]).
+- Bad, because an external program then takes part
+  in the making of the model.
 - Bad, because AGAMA does not run on the card
   that evaluates the visible stars
   ([ADR 0033](0033-draw-the-galaxy-on-the-graphics-card-from-member-keys.md)).
