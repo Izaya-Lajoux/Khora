@@ -38,6 +38,7 @@ The [roadmap](roadmap.md) names the increments that wait for each item.
 
 | Item | Kind | Work | Done when | Before |
 | --- | --- | --- | --- | --- |
+| BACKLOG-54 | Task | Split `renderer.rs` of the adapter `vulkan`, 1 982 lines, into modules by the lifetime of the objects of Vulkan: the instance and the device, the swapchain and its presentation, the synchronisation of the images, the pipeline, and the layouts exchanged with the shaders | Each module holds the objects of one lifetime, and `check` passes with the same tests | INCREMENT-3 |
 | BACKLOG-45 | Experiment | Measure the share of the first galaxy on orbits without a torus, from the drift of their frequencies between the two halves of an integration (ADR 0037) | The share is known; if those members fit within the memory that PERFORMANCE-11 allows as explicit members, they become explicit, otherwise each takes the nearest regular torus and carries its error | INCREMENT-3 |
 | BACKLOG-10 | Experiment | Choose the layout of the bodies and the kernel of interaction: records, columns or blocks of columns; portable or vector forms; leaves of 8 to 64 bodies read out of sequence (ADR 0027) | CRITERION-PERFORMANCE-18 decides, with the losing candidates kept (RECORD-2) | INCREMENT-6 |
 | BACKLOG-11 | Experiment | Optimise at link time across all the packages, against the default profile (ADR 0016) | CRITERION-ARCHITECTURE-27 decides; no kernel faster with the release profile refutes it | INCREMENT-6 |
