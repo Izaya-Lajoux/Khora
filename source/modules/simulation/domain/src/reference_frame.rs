@@ -183,12 +183,13 @@ const fn compact(code: u64) -> u32 {
 /// units of the edge (CELL-1).
 ///
 /// The type holds its invariant: a key of at most 63 bits and every offset in [0, 1), −0 counted
-/// as 0. Its fields are private to this module, and the three functions that build one check
-/// both: `new` its offsets, `translated` and `drifted_with` their key through
-/// `CellKey::from_indices`, which refuses an index of 2²¹ or more, and `drifted_with` its offsets,
-/// which it carries into the next cell when they round to 1, and refuses when not finite;
-/// `translated` keeps an offset already checked. `CellKey` keeps its code private, built only by
-/// `from_indices`, so a code holds 3 × 21 bits.
+/// as 0. Its fields are private to this module, and the functions that build one check both:
+/// `new` its offsets, `translated` and `drifted_with` their key through `CellKey::from_indices`,
+/// which refuses an index of 2²¹ or more, and `drifted_with` its offsets, which it carries into
+/// the next cell when they round to 1, and refuses when not finite; `translated` keeps an offset
+/// already checked; `from_exact` takes both from an `ExactPosition`, whose constructor checks
+/// them. `CellKey` keeps its code private, built only by `from_indices` and `from_exact`, so a
+/// code holds 3 × 21 bits.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Position {
     key: CellKey,
@@ -214,14 +215,31 @@ impl Position {
     }
 
     /// The position in bits, as an answer of the simulation carries it: in the frame of the
-    /// container `frame`, whose leaf edge is 2^`leaf_edge_exponent` m. Only this direction exists:
-    /// an exact position never becomes a position again, so nothing that a reader holds enters a
-    /// computation (POSITION-3). An offset of −0, which `Position::new` accepts as 0, leaves as
-    /// +0: adding +0 turns −0 into +0 and keeps every other value, IEEE 754-2019, section 6.3.
+    /// container `frame`, whose leaf edge is 2^`leaf_edge_exponent` m. An exact position becomes a
+    /// position again only through `from_exact`, when a universe starts from an exact state that
+    /// the simulation itself wrote, a checkpoint: its bits come back as they left. No position
+    /// that a reader rounds for display comes back: an exact state takes exact positions only,
+    /// and a rounded one never becomes exact again (POSITION-3). An offset of −0, which
+    /// `Position::new` accepts as 0, leaves as +0: adding +0 turns −0 into +0 and keeps every
+    /// other value, IEEE 754-2019, section 6.3.
     pub fn exact(self, frame: PersistentIdentifier, leaf_edge_exponent: i32) -> ExactPosition {
         let offset_bits = self.offset.map(|each| (each + 0.0).to_bits());
         ExactPosition::new(frame, leaf_edge_exponent, self.key.code(), offset_bits)
             .expect("the invariant of `Position`: a key of 63 bits, offsets in [0, 1)")
+    }
+
+    /// The position that `position` gives in bits, in a frame of its leaf edge: the inverse of
+    /// `exact`, bit for bit. The kernel type holds the invariant of this one: a cell code of 63
+    /// bits, 3 × 21, which is the code of one key, since every pattern of 21 bits is an index of
+    /// an axis, and offsets whose bits are those of a binary32 in [0, 1). The caller checks that
+    /// the frame and the leaf edge that it names are those of the bodies.
+    pub fn from_exact(position: ExactPosition) -> Self {
+        Self {
+            key: CellKey {
+                code: position.cell_code(),
+            },
+            offset: position.offset_bits().map(f32::from_bits),
+        }
     }
 
     /// The vector from `to` to `self`, in edges of a leaf cell (CELL-2): the indices subtract in
@@ -399,6 +417,39 @@ mod tests {
             exact.offset_bits(),
             [0.0, 0.125, 0.999_999_9_f32].map(f32::to_bits)
         );
+    }
+
+    /// The exact position comes back as the position that gave it, bit for bit, −0 as +0: at the
+    /// last cell of every axis, with the smallest subnormal offset, the largest offset below 1,
+    /// `0x3F7F_FFFF`, and offsets of 0 and ½.
+    #[test]
+    fn an_exact_position_comes_back_as_the_position_that_gave_it() {
+        let frame = PersistentIdentifier { number: 3 };
+        let largest_below_one = f32::from_bits(0x3F7F_FFFF);
+        let smallest_subnormal = f32::from_bits(1);
+        for (indices, offset, expected) in [
+            (
+                [ORIGIN_INDEX, 7, LAST],
+                [-0.0, 0.125, 0.999_999_9],
+                [0.0, 0.125, 0.999_999_9],
+            ),
+            (
+                [LAST; 3],
+                [smallest_subnormal, largest_below_one, 0.5],
+                [smallest_subnormal, largest_below_one, 0.5],
+            ),
+            ([0; 3], [0.0; 3], [0.0; 3]),
+        ] {
+            let start = position(indices, offset);
+            let back = Position::from_exact(start.exact(frame, 20));
+            assert_eq!(back.key(), start.key());
+            assert_eq!(back.key().indices(), indices);
+            assert_eq!(
+                back.offset().map(f32::to_bits),
+                expected.map(f32::to_bits),
+                "{indices:?}"
+            );
+        }
     }
 
     #[test]

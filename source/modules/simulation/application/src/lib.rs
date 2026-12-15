@@ -5,6 +5,8 @@
 mod signatures;
 
 use shared_kernel::{Date, Sealed};
+#[cfg(test)]
+use simulation_domain::exact_state::{ExactState, ExactStateError};
 use simulation_domain::trail::{self, TrailError};
 use simulation_domain::two_body::TwoBodyError;
 use simulation_domain::{AdvanceError, Recipe, StartError, Universe};
@@ -97,6 +99,18 @@ impl Reader {
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
     }
+}
+
+/// The simulation of a universe started from the exact state `state`, its revision 0 published.
+/// `for-evolving-universes` offers no start from a checkpoint yet, so only the tests of this
+/// package start from an exact state, through this constructor. When the port offers
+/// checkpoints, the tests go through the port, and this constructor is removed.
+#[cfg(test)]
+fn simulation_from_exact_state(state: &ExactState) -> Result<(Writer, Reader), ExactStateError> {
+    let universe = Universe::start_from_exact_state(state)?;
+    let (mut writer, reader) = simulation();
+    writer.publish(universe);
+    Ok((writer, reader))
 }
 
 fn committed(universe: &Universe) -> Committed {
@@ -268,7 +282,9 @@ const fn window(window: trail::Window) -> Window {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shared_kernel::{MassParameter, Revision};
+    use shared_kernel::{MassParameter, PersistentIdentifier, Revision};
+    use simulation_domain::exact_state::ExactBody;
+    use simulation_driving_port_for_inspecting_universes::Fields;
 
     /// REVISION-3: a reader that holds a revision keeps reading it, whole and unchanged, while
     /// the writer publishes newer ones, and its next reading finds the last. The Sun and the
@@ -312,5 +328,142 @@ mod tests {
         assert!(held.trail().read(Revision { number: 2 }).is_err());
         assert_eq!(last.revision(), Revision { number: 40 });
         assert!(last.trail().read(Revision { number: 1 }).is_ok());
+    }
+
+    /// The root frame of a universe of two bodies: the identifier after theirs, 1 and 2.
+    const ROOT: PersistentIdentifier = PersistentIdentifier { number: 3 };
+
+    /// The request of the bodies and the trail of the revision `revision`.
+    fn every_field_at(revision: u64) -> Request {
+        Request::Facts {
+            revision: Revision { number: revision },
+            scope: ROOT,
+            fields: Fields {
+                bodies: true,
+                trail: true,
+                predicted_path: false,
+            },
+        }
+    }
+
+    /// `sun-earth-escaping` of documentation/reference/test-strategy/fixtures.md: `sun-earth`
+    /// at its start, as the simulation answers it through its ports, with the Earth leaving at
+    /// 10⁷ m/s straight away from the Sun, along x.
+    fn sun_earth_escaping() -> ExactState {
+        let [primary, secondary] =
+            [1.327_124_4e20, 3.986_004e14].map(|value| MassParameter::new(value).unwrap());
+        let (mut writer, reader) = simulation();
+        writer
+            .start(evolving::Recipe::TwoBody {
+                primary,
+                secondary,
+                semi_major_axis_metres: 149_597_870_700,
+                eccentricity_millionths: 0,
+                seed: 137,
+            })
+            .unwrap();
+        let (_epoch, facts) = reader.inspect(every_field_at(0)).unwrap().into_parts();
+        let bodies = facts.bodies.unwrap();
+        ExactState {
+            leaf_edge_exponent: bodies[0].position.leaf_edge_exponent(),
+            bodies: bodies
+                .iter()
+                .map(|body| ExactBody {
+                    identifier: body.identifier,
+                    position: body.position,
+                    velocity: if body.identifier == (PersistentIdentifier { number: 2 }) {
+                        [1e7, 0.0, 0.0]
+                    } else {
+                        body.velocity
+                    },
+                    mass_parameter: body.mass_parameter,
+                })
+                .collect(),
+            seed: 137,
+        }
+    }
+
+    /// The bits of one body of an answer: the cell code and the offsets of its exact position,
+    /// and its velocity.
+    type BodyBits = (u64, [u32; 3], [u64; 3]);
+
+    /// The bits of what an answer holds: its revision and its date, the bits of each body, and
+    /// the window of its trail.
+    fn bits(answer: &Sealed<Facts>) -> (Revision, Date, Vec<BodyBits>, Window) {
+        let (date, facts) = answer.clone().into_parts();
+        let bodies = facts
+            .bodies
+            .unwrap()
+            .iter()
+            .map(|body| {
+                (
+                    body.position.cell_code(),
+                    body.position.offset_bits(),
+                    body.velocity.map(f64::to_bits),
+                )
+            })
+            .collect();
+        (answer.revision(), date, bodies, facts.trail.unwrap().window)
+    }
+
+    /// CRITERION-ARCHITECTURE-7 (REVISION-2): a change refused after its preparation leaves no
+    /// part of itself in any revision. `sun-earth-escaping` commits a day, 10 steps of 2¹³ s,
+    /// revision 1 at 81 920 s. An advance towards 172 800 s takes step 11 on the copy, to
+    /// 90 112 s, and the drift of step 12, to 98 304 s, carries the Earth out of the frame, which
+    /// it crosses at 94 992.0 s: the writer refuses the advance as an unsafe step. A reader taken before the advance, and a reading after it, see the same
+    /// revision, date, exact positions, velocities and trail; revision 2 is not yet committed.
+    /// Then an advance towards 95 000 s commits step 11 alone, 90 112 s, as revision 2, and one
+    /// towards 98 304 s is refused at step 12: the refused advance had taken one step on its
+    /// copy before its refusal.
+    #[test]
+    fn criterion_architecture_7_an_advance_refused_part_way_through_the_writer_publishes_nothing_and_keeps_the_last_revision()
+     {
+        let (mut writer, reader) = simulation_from_exact_state(&sun_earth_escaping()).unwrap();
+        let day = writer.advance(Date { units: 86_400 }).unwrap();
+        assert_eq!(
+            (day.date, day.revision),
+            (Date { units: 81_920 }, Revision { number: 1 })
+        );
+        let earlier = reader.clone();
+        let before = earlier.inspect(every_field_at(1)).unwrap();
+
+        let refused = writer.advance(Date { units: 172_800 });
+
+        let after = reader.inspect(every_field_at(1)).unwrap();
+        println!("refused: {refused:?}; before and after: {:?}", bits(&after));
+        assert_eq!(refused, Err(Refusal::UnsafeStep));
+        assert_eq!(bits(&after), bits(&before));
+        assert_eq!(after, before);
+        assert_eq!(
+            earlier.inspect(every_field_at(2)),
+            Err(inspecting::Refusal::NotYetCommitted {
+                newest: Revision { number: 1 }
+            })
+        );
+        let step_11 = writer.advance(Date { units: 95_000 }).unwrap();
+        assert_eq!(
+            (step_11.date, step_11.revision),
+            (Date { units: 90_112 }, Revision { number: 2 })
+        );
+        assert_eq!(
+            writer.advance(Date { units: 98_304 }),
+            Err(Refusal::UnsafeStep)
+        );
+    }
+
+    /// A refused advance publishes nothing, not even a copy equal to the last revision: the
+    /// pointer that a reader takes after the refusal is the one that the writer published
+    /// before it. The ports cannot tell an equal copy from the revision itself, so this test
+    /// reads the pointer, behind them.
+    #[test]
+    fn a_refused_advance_publishes_nothing_not_even_an_equal_copy() {
+        let (mut writer, reader) = simulation_from_exact_state(&sun_earth_escaping()).unwrap();
+        writer.advance(Date { units: 86_400 }).unwrap();
+        let published = reader.last().unwrap();
+        assert_eq!(
+            writer.advance(Date { units: 172_800 }),
+            Err(Refusal::UnsafeStep)
+        );
+        assert!(Arc::ptr_eq(&published, &reader.last().unwrap()));
     }
 }
