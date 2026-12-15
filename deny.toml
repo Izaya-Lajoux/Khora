@@ -16,6 +16,31 @@ allow-wildcard-paths = true # Path dependencies between crates of the workspace.
 deny = [
   { crate = "openssl", reason = "rustls: no system library to link when cross-compiling" },
   { crate = "openssl-sys", reason = "rustls: no system library to link when cross-compiling" },
+  # The bindings of Vulkan, which only the adapters vulkan and the configurator interactive may
+  # depend on, ADR 0025: the adapter vulkan of presentation, and the one of simulation once it
+  # exists. ash is the binding that they use; the others are those that a crate could bring in.
+  # A wrapper is a crate that may depend on the crate denied, and no other may:
+  # https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html#the-deny-field-optional
+  { crate = "ash", wrappers = [
+    "presentation-driving-adapter-for-playing-sessions-vulkan",
+    "configurator-interactive",
+  ], reason = "ADR 0025" },
+  { crate = "erupt", wrappers = [
+    "presentation-driving-adapter-for-playing-sessions-vulkan",
+    "configurator-interactive",
+  ], reason = "ADR 0025" },
+  { crate = "vk-sys", wrappers = [
+    "presentation-driving-adapter-for-playing-sessions-vulkan",
+    "configurator-interactive",
+  ], reason = "ADR 0025" },
+  { crate = "vulkanalia-sys", wrappers = [
+    "presentation-driving-adapter-for-playing-sessions-vulkan",
+    "configurator-interactive",
+  ], reason = "ADR 0025" },
+  { crate = "vulkano", wrappers = [
+    "presentation-driving-adapter-for-playing-sessions-vulkan",
+    "configurator-interactive",
+  ], reason = "ADR 0025" },
 ]
 # Each entry names the crate and the dependencies that require two versions of it.
 skip = [

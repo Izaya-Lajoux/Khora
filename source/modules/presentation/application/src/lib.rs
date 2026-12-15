@@ -3,17 +3,17 @@
 //! (PRESENTATION-1): it shows what the roles answer.
 
 use presentation_domain::{
-    Direction, Viewpoint, to_metres, two_body_eccentric, written_date, written_distance,
-    written_pace,
+    Direction, DisplayPosition, Framing, TrailPoint, Viewpoint, to_metres, trail_lines,
+    two_body_eccentric, written_date, written_distance, written_pace,
 };
 use presentation_driven_port_for_managing_sessions::{
     self as managing, ForManagingSessions, UnfitUniverse,
 };
 use presentation_driven_port_for_observing_universes::{
-    self as observing, ForObservingUniverses, ObservedBody,
+    self as observing, ForObservingUniverses, Observation, ObservedBody, ObservedTrailRow,
 };
 use presentation_driving_port_for_playing_sessions::{
-    self as playing, ForPlayingSessions, Request, View,
+    self as playing, Drawing, DrawnBody, DrawnLine, ForPlayingSessions, Request, View,
 };
 
 const NANOSECONDS_PER_SECOND: u64 = 1_000_000_000;
@@ -44,17 +44,23 @@ const fn written_refusal(refusal: managing::Refusal) -> &'static str {
     }
 }
 
-/// The distance of each body from the heaviest, the first of the heaviest if several weigh the
-/// same, in the words of the player: `body 2: 0.400000 au from body 1`. A body in another frame
-/// than the heaviest has no line, since the presentation does not chain frames yet.
-fn written_distances(bodies: &[ObservedBody]) -> Vec<String> {
-    let Some(anchor) = bodies.iter().reduce(|heaviest, body| {
+/// The heaviest body, the first of the heaviest if several weigh the same: the anchor from which a
+/// view measures and on which it centres.
+fn heaviest(bodies: &[ObservedBody]) -> Option<&ObservedBody> {
+    bodies.iter().reduce(|heaviest, body| {
         if body.mass_parameter > heaviest.mass_parameter {
             body
         } else {
             heaviest
         }
-    }) else {
+    })
+}
+
+/// The distance of each body from the heaviest, in the words of the player:
+/// `body 2: 0.400000 au from body 1`. A body in another frame than the heaviest has no line, since
+/// the presentation does not chain frames yet.
+fn written_distances(bodies: &[ObservedBody]) -> Vec<String> {
+    let Some(anchor) = heaviest(bodies) else {
         return Vec::new();
     };
     bodies
@@ -71,6 +77,58 @@ fn written_distances(bodies: &[ObservedBody]) -> Vec<String> {
             })
         })
         .collect()
+}
+
+/// The bodies and their trail, in metres from the heaviest body, framed around it so that every
+/// body and every point of the trail fits the view. A body or a point in another frame than the
+/// heaviest is not drawn, since the presentation does not chain frames yet.
+fn drawing(bodies: &[ObservedBody], trail: &[ObservedTrailRow]) -> Drawing {
+    let Some(anchor) = heaviest(bodies) else {
+        return Drawing::default();
+    };
+    let placed: Vec<(bool, DisplayPosition)> = bodies
+        .iter()
+        .filter_map(|body| {
+            to_metres(body.position, anchor.position)
+                .map(|display| (body.identifier == anchor.identifier, display))
+        })
+        .collect();
+    let points: Vec<TrailPoint> = trail
+        .iter()
+        .flat_map(|row| &row.bodies)
+        .map(|body| TrailPoint {
+            identifier: body.identifier,
+            position: body.position,
+            segment: body.segment,
+        })
+        .collect();
+    let lines = trail_lines(&points, anchor.position);
+    let framing = Framing::fitting(
+        placed
+            .iter()
+            .map(|(_, display)| *display)
+            .chain(lines.iter().flat_map(|line| line.points.iter().copied())),
+    );
+    Drawing {
+        bodies: placed
+            .into_iter()
+            .map(|(heaviest, display)| DrawnBody {
+                position: framing.place(display),
+                heaviest,
+            })
+            .collect(),
+        trail: lines
+            .into_iter()
+            .map(|line| DrawnLine {
+                heaviest: line.identifier == anchor.identifier,
+                points: line
+                    .points
+                    .into_iter()
+                    .map(|display| framing.place(display))
+                    .collect(),
+            })
+            .collect(),
+    }
 }
 
 /// The presentation of one front end.
@@ -107,37 +165,24 @@ where
     }
 
     fn view(&self, feedback: Option<String>) -> View {
-        let lines = match self.observing.observe() {
-            Ok(observation) => vec![
-                format!(
-                    "date: {}",
-                    written_date(observation.date, observation.unit_nanoseconds)
-                ),
-                format!("revision: {}", observation.revision.number),
-                if observation.paused {
-                    "paused".to_owned()
-                } else {
-                    format!(
-                        "pace: {}",
-                        written_pace(observation.pace_nanoseconds_per_second)
-                    )
-                },
-            ]
-            .into_iter()
-            .chain(written_distances(&observation.bodies))
-            .collect(),
-            Err(observing::Refusal::NoSession) => vec![NO_SESSION.to_owned()],
-            Err(observing::Refusal::Unanswered) => {
-                vec!["the universe did not answer for its last revision".to_owned()]
-            }
+        let (mut lines, drawing) = match self.observing.observe() {
+            Ok(observation) => (
+                written_observation(&observation),
+                drawing(&observation.bodies, &observation.trail),
+            ),
+            Err(observing::Refusal::NoSession) => (vec![NO_SESSION.to_owned()], Drawing::default()),
+            Err(observing::Refusal::Unanswered) => (
+                vec!["the universe did not answer for its last revision".to_owned()],
+                Drawing::default(),
+            ),
         };
-        let mut lines = lines;
         lines.push(format!(
             "viewpoint: {} m east, {} m north",
             self.viewpoint.east_metres, self.viewpoint.north_metres
         ));
         View {
             lines,
+            drawing,
             viewpoint: playing::Viewpoint {
                 east_metres: self.viewpoint.east_metres,
                 north_metres: self.viewpoint.north_metres,
@@ -145,6 +190,29 @@ where
             feedback,
         }
     }
+}
+
+/// The text of an observation: its date first (OBSERVATION-1), its revision, its pace, then the
+/// distance of each body from the heaviest.
+fn written_observation(observation: &Observation) -> Vec<String> {
+    [
+        format!(
+            "date: {}",
+            written_date(observation.date, observation.unit_nanoseconds)
+        ),
+        format!("revision: {}", observation.revision.number),
+        if observation.paused {
+            "paused".to_owned()
+        } else {
+            format!(
+                "pace: {}",
+                written_pace(observation.pace_nanoseconds_per_second)
+            )
+        },
+    ]
+    .into_iter()
+    .chain(written_distances(&observation.bodies))
+    .collect()
 }
 
 impl<Observing, Managing> ForPlayingSessions for Presentation<Observing, Managing>

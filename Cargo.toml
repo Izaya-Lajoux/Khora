@@ -57,6 +57,10 @@ authors = ["Izaya Lajoux"]
 publish = false
 
 [workspace.dependencies]
+# The thin binding of Vulkan (ADR 0025). Its feature `loaded` opens the Vulkan loader at run time
+# rather than linking it, so the binaries build with no Vulkan library at hand, for Windows too:
+# https://docs.rs/ash/0.38.0/ash/struct.Entry.html#method.load
+ash = { version = "0.38", default-features = false, features = ["debug", "loaded", "std"] }
 # Without the default features: no colors, so no terminal crates for each platform.
 clap = { version = "4", default-features = false, features = [
   "derive",

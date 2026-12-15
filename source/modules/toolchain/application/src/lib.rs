@@ -693,6 +693,7 @@ const fn check(check: Check) -> Action {
         Check::LintsRust => Executed::LintsRust,
         Check::LintsDocumentation => Executed::LintsDocumentation,
         Check::LintsNix => Executed::LintsNix,
+        Check::LintsShaders => Executed::LintsShaders,
         Check::LintsShell => Executed::LintsShell,
         Check::LintsSpelling => Executed::LintsSpelling,
         Check::LintsWorkflows => Executed::LintsWorkflows,
@@ -727,6 +728,7 @@ const fn fix(check: Check) -> Option<executing::Fix> {
         Check::FormatEditorconfig
         | Check::LintsArchitecture
         | Check::LintsDocumentation
+        | Check::LintsShaders
         | Check::LintsShell
         | Check::DependenciesAdvisories
         | Check::DependenciesBans

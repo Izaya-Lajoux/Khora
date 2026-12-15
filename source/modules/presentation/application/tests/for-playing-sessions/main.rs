@@ -7,9 +7,11 @@ use presentation_driven_adapter_for_observing_universes_test_double::RecordedObs
 use presentation_driven_port_for_managing_sessions::{
     Refusal as SessionRefusal, Request as SessionRequest, UnfitUniverse,
 };
-use presentation_driven_port_for_observing_universes::{Observation, ObservedBody, Refusal};
+use presentation_driven_port_for_observing_universes::{
+    Observation, ObservedBody, ObservedTrailBody, ObservedTrailRow, Refusal,
+};
 use presentation_driving_port_for_playing_sessions::{
-    Direction, ForPlayingSessions, Request, Viewpoint,
+    Direction, Drawing, DrawnBody, DrawnLine, ForPlayingSessions, Request, Viewpoint,
 };
 use shared_kernel::{Date, ExactPosition, MassParameter, PersistentIdentifier, Revision};
 
@@ -23,6 +25,7 @@ fn observation(units: i64, paused: bool) -> Observation {
         paused,
         pace_nanoseconds_per_second: 86_400 * SECOND,
         bodies: Vec::new(),
+        trail: Vec::new(),
     }
 }
 
@@ -157,15 +160,164 @@ fn a_pace_beyond_what_a_pace_holds_is_refused_before_the_roles() {
     assert!(sessions.received().is_empty());
 }
 
+/// The lower corner of the cell of indices (`x`, `y`, 0) of a frame of leaf edge 2²⁰ m: its code
+/// holds x in every third bit from bit 0, and y from bit 1.
+fn position(x: u64, y: u64) -> ExactPosition {
+    let code = (0..21)
+        .map(|level| ((x >> level) & 1) << (3 * level) | ((y >> level) & 1) << (3 * level + 1))
+        .sum();
+    ExactPosition::new(PersistentIdentifier { number: 3 }, 20, code, [0; 3]).unwrap()
+}
+
 /// A body of identifier `number` and mass parameter `mass_parameter`, at the lower corner of the
-/// cell of indices (`x`, 0, 0) of a frame of leaf edge 2²⁰ m: its code holds x in every third bit.
+/// cell of indices (`x`, 0, 0).
 fn body(number: u64, mass_parameter: f32, x: u64) -> ObservedBody {
-    let code = (0..21).map(|level| ((x >> level) & 1) << (3 * level)).sum();
     ObservedBody {
         identifier: PersistentIdentifier { number },
         mass_parameter: MassParameter::new(mass_parameter).unwrap(),
-        position: ExactPosition::new(PersistentIdentifier { number: 3 }, 20, code, [0; 3]).unwrap(),
+        position: position(x, 0),
     }
+}
+
+/// A row of the trail at `units`, with the bodies `1` and `2` at the cells of indices `first` and
+/// `second`.
+fn row(units: i64, first: (u64, u64), second: (u64, u64)) -> ObservedTrailRow {
+    let at = |number, (x, y)| ObservedTrailBody {
+        identifier: PersistentIdentifier { number },
+        position: position(x, y),
+        segment: 0,
+    };
+    ObservedTrailRow {
+        date: Date { units },
+        bodies: vec![at(1, first), at(2, second)],
+    }
+}
+
+/// The drawing centres on the heaviest body and fits the farthest point at 0.9 of the half side of
+/// the view. That point is on the trail, as at apoapsis while the body is at periapsis: body 2
+/// started 12 cells north and now lies 9 cells east, so a unit of the view spans 12 / 0.9 cells,
+/// the start of its trail lies at 0.9 north and the body at 9 × 0.9 / 12 = 0.675 east; the
+/// heaviest stays at the centre.
+#[test]
+fn a_view_draws_the_bodies_and_their_trail_framed_around_the_heaviest() {
+    let sessions = RecordingSessions::default();
+    let mut seen = observation(0, false);
+    seen.bodies = vec![body(1, 1e20, 1_000), body(2, 1e14, 1_009)];
+    seen.trail = vec![
+        row(0, (1_000, 0), (1_000, 12)),
+        row(60, (1_000, 0), (1_009, 0)),
+    ];
+    let mut presentation = Presentation::new(RecordedObservations::new(vec![Ok(seen)]), &sessions);
+    let drawing = presentation.play(Request::Look).drawing;
+    assert_eq!(
+        drawing.bodies,
+        [
+            DrawnBody {
+                position: [0.0, 0.0],
+                heaviest: true,
+            },
+            DrawnBody {
+                position: [0.675, 0.0],
+                heaviest: false,
+            },
+        ]
+    );
+    assert_eq!(
+        drawing.trail,
+        [
+            DrawnLine {
+                points: vec![[0.0, 0.0], [0.0, 0.0]],
+                heaviest: true,
+            },
+            DrawnLine {
+                points: vec![[0.0, 0.9], [0.675, 0.0]],
+                heaviest: false,
+            },
+        ]
+    );
+}
+
+/// The position, in cells from the centre of the frame, of a body on an ellipse of semi-major
+/// axis `semi_major` cells and eccentricity `eccentricity` about a focus at the centre, at the
+/// mean anomaly `mean` in radians, periapsis on the axis x: Kepler's equation, solved by Newton.
+fn on_ellipse(semi_major: f64, eccentricity: f64, mean: f64) -> (u64, u64) {
+    let mut eccentric = mean;
+    for _ in 0..32 {
+        eccentric -= (eccentric - eccentricity * eccentric.sin() - mean)
+            / (1.0 - eccentricity * eccentric.cos());
+    }
+    let semi_minor = semi_major * (1.0 - eccentricity * eccentricity).sqrt();
+    let x = semi_major * (eccentric.cos() - eccentricity);
+    let y = semi_minor * eccentric.sin();
+    let centre = f64::from(1_u32 << 20);
+    // Positive and below 2²¹ cells, which `position` holds.
+    ((centre + x).round() as u64, (centre + y).round() as u64)
+}
+
+/// Everything drawn falls inside the view, the trail as the bodies: an orbit of eccentricity
+/// 0.5, after a turn and a quarter, seen just before periapsis, whose trail holds apoapsis three
+/// times as far from the heaviest as the body. A frame fitted to the bodies alone leaves
+/// apoapsis at 2.7 half sides from the centre.
+#[test]
+fn everything_drawn_falls_inside_the_view() {
+    let (semi_major, eccentricity) = (100_000.0, 0.5);
+    let centre = 1_u64 << 20;
+    let steps = 500_u32;
+    let end = -0.05;
+    let start = end - 1.25 * std::f64::consts::TAU;
+    let orbit: Vec<(u64, u64)> = (0..=steps)
+        .map(|step| {
+            let mean = start + (end - start) * f64::from(step) / f64::from(steps);
+            on_ellipse(semi_major, eccentricity, mean)
+        })
+        .collect();
+    let sessions = RecordingSessions::default();
+    let mut seen = observation(0, false);
+    let (x, y) = orbit[orbit.len() - 1];
+    seen.bodies = vec![
+        ObservedBody {
+            position: position(centre, centre),
+            ..body(1, 1e20, 0)
+        },
+        ObservedBody {
+            position: position(x, y),
+            ..body(2, 1e14, 0)
+        },
+    ];
+    seen.trail = (0..)
+        .zip(&orbit)
+        .map(|(step, &at)| row(60 * step, (centre, centre), at))
+        .collect();
+    let mut presentation = Presentation::new(RecordedObservations::new(vec![Ok(seen)]), &sessions);
+    let drawing = presentation.play(Request::Look).drawing;
+    assert_eq!(drawing.trail.len(), 2, "a line for each body");
+    let drawn: Vec<[f32; 2]> = drawing
+        .bodies
+        .iter()
+        .map(|body| body.position)
+        .chain(
+            drawing
+                .trail
+                .iter()
+                .flat_map(|line| line.points.iter().copied()),
+        )
+        .collect();
+    let outside: Vec<&[f32; 2]> = drawn
+        .iter()
+        .filter(|[x, y]| x.abs() > 1.0 || y.abs() > 1.0)
+        .collect();
+    assert_eq!(outside, Vec::<&[f32; 2]>::new());
+}
+
+/// With no observation, the view draws nothing.
+#[test]
+fn a_view_with_no_session_draws_nothing() {
+    let sessions = RecordingSessions::default();
+    let mut presentation = Presentation::new(
+        RecordedObservations::new(vec![Err(Refusal::NoSession)]),
+        &sessions,
+    );
+    assert_eq!(presentation.play(Request::Look).drawing, Drawing::default());
 }
 
 /// Each body but the heaviest reads at its distance from the heaviest: 142 667 cells of 2²⁰ m are

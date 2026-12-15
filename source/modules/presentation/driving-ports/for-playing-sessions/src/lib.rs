@@ -40,11 +40,40 @@ pub struct Viewpoint {
     pub north_metres: i64,
 }
 
+/// One body of a drawing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DrawnBody {
+    /// In the space of the view.
+    pub position: [f32; 2],
+    /// The heaviest body, on which the view centres.
+    pub heaviest: bool,
+}
+
+/// One line of the trail of a drawing: where one body went, from the oldest point.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnLine {
+    /// In the space of the view, joined in sequence by straight segments.
+    pub points: Vec<[f32; 2]>,
+    /// The line of the heaviest body.
+    pub heaviest: bool,
+}
+
+/// What a view draws, in the space of the view: the square [-1, 1]² holds the scene, east along
+/// the first axis and north along the second. The presentation has framed and rounded every
+/// position; a front end only fits the square into its window.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Drawing {
+    pub bodies: Vec<DrawnBody>,
+    pub trail: Vec<DrawnLine>,
+}
+
 /// What the player sees after a request.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct View {
     /// The text of the view, one line each: the date of its data first (OBSERVATION-1).
     pub lines: Vec<String>,
+    /// The bodies and their trail, at the date of the text; empty with no observation.
+    pub drawing: Drawing,
     pub viewpoint: Viewpoint,
     /// Why the request was not done, when it was not.
     pub feedback: Option<String>,

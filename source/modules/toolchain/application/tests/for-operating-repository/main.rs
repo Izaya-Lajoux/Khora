@@ -79,6 +79,8 @@ fn a_group_chooses_its_members_once_for_each_target_that_they_depend_on() {
             pair(Task::Check(Check::LintsDocumentation), Some(LINUX)),
             pair(Task::Check(Check::LintsDocumentation), Some(WINDOWS)),
             pair(Task::Check(Check::LintsNix), None),
+            pair(Task::Check(Check::LintsShaders), Some(LINUX)),
+            pair(Task::Check(Check::LintsShaders), Some(WINDOWS)),
             pair(Task::Check(Check::LintsShell), None),
             pair(Task::Check(Check::LintsSpelling), None),
             pair(Task::Check(Check::LintsWorkflows), None),
@@ -91,7 +93,7 @@ fn check_with_no_subject_runs_every_check() {
     let executor = RecordingExecutor::default();
     operate(&Request::new(Verb::Check), &executor).unwrap();
     let jobs = executor.executed();
-    assert_eq!(jobs.len(), 27);
+    assert_eq!(jobs.len(), 29);
     assert!(
         jobs.iter()
             .any(|job| job.task == Task::Check(Check::TestsHosts)
