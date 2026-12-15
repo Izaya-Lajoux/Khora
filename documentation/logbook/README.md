@@ -51,3 +51,4 @@ and states its fact in place of a question and a result.
 | 2026-12-14 | [The disc before its renderer](2026-12-14-the-disc-before-its-renderer.md) | Measurement |
 | 2026-12-14 | [Pulls in double precision hold the century](2026-12-14-pulls-in-double-precision-hold-the-century.md) | Measurement |
 | 2026-12-15 | [The window draws under validation](2026-12-15-the-window-draws-under-validation.md) | Measurement |
+| 2026-12-15 | [The window takes the fences of presentation](2026-12-15-the-window-takes-the-fences-of-presentation.md) | Measurement |
