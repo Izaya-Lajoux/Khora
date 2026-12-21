@@ -1,6 +1,7 @@
 //! A front end in a window, which holds the loop of the program: winit opens the window and
 //! delivers its events (<https://docs.rs/winit/0.30/winit/>), and Vulkan draws the drawing of each
-//! view in it (src/renderer.rs), while the title of the window shows the text of the view.
+//! view in it (src/renderer.rs and its submodules in src/renderer/), while the title of the
+//! window shows the text of the view.
 //!
 //! The keys: the arrows pan, the space bar pauses and resumes, and closing the window ends the
 //! session. A window that cannot draw shows why in its title, and on the standard error, and the
@@ -10,7 +11,7 @@ mod layout;
 #[expect(
     unsafe_code,
     reason = "ash marks every call of Vulkan unsafe; ADR 0025 grants the adapters vulkan this \
-              exception, which only this module takes"
+              exception, which only this module and its submodules take"
 )]
 mod renderer;
 

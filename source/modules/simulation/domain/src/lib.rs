@@ -2,13 +2,16 @@
 //! reference frame, with the keyed draws that round their state, their gravity and the integrator
 //! that advances them, the recipe of two bodies on one orbit, the exact state from which a
 //! universe starts as from a checkpoint, the catalogue of the phenomena and their levels, the
-//! trail of the bodies, and the tori of the galactic populations in their potential.
+//! trail of the bodies, the tori of the galactic populations in their potential, the distribution
+//! functions of their actions, and the generator that draws their members from keyed draws.
 
 pub mod bodies;
 pub mod catalogue;
+pub mod distribution_function;
 pub mod exact_state;
 #[cfg(test)]
 pub(crate) mod fixtures;
+pub mod generator;
 pub mod gravity;
 pub mod integrator;
 pub mod potential;

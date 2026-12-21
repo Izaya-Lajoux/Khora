@@ -1,0 +1,12 @@
+Profile: none, the vulkaninfo of the Vulkan SDK, filtered to the extensions of maintenance1 and their feature
+Compiler: rustc 1.102.0-nightly (61893d563 2026-12-04)
+Processor: AMD Ryzen 9 9900X 12-Core Processor; graphics card AMD Radeon RX 9070 XT, driver 32.0.31044.16; Windows 11 build 26200; Vulkan SDK 1.4.363.1
+Date: 2026-12-15 12:43 UTC
+
+	VK_KHR_get_surface_capabilities2       : extension revision 1
+	VK_KHR_surface_maintenance1            : extension revision 1
+	VK_KHR_surface_maintenance1:
+	VK_KHR_surface_maintenance1:
+	VK_KHR_swapchain_maintenance1               : extension revision 1
+VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR:
+	swapchainMaintenance1 = true
