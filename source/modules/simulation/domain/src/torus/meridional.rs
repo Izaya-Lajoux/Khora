@@ -32,6 +32,9 @@
 //! At a vertical speed of zero the orbit stays in the plane: the vertical anomaly then follows
 //! the vertical oscillation of vanishing amplitude about the planar orbit, and the torus is the
 //! planar torus of the module `planar`, in any potential.
+//!
+//! A torus also carries its actions, the integrals of the momenta along the cycles of its angles,
+//! which the distribution functions of the populations take (ADR 0037).
 
 use super::{
     BinaryAngle, MOST_ITERATIONS, RELATIVE_TOLERANCE, increasing_root, integrate, state_at,
@@ -96,6 +99,18 @@ pub struct Launch {
 pub struct Frequencies {
     pub radial: f64,
     pub vertical: f64,
+    pub azimuthal: f64,
+}
+
+/// The actions of a torus, in the unit of the angular momentum: kpc km/s in the potentials of the
+/// model of the first galaxy.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Actions {
+    /// `J_r`.
+    pub radial: f64,
+    /// `J_z`.
+    pub vertical: f64,
+    /// `J_φ`, the angular momentum `L_z`.
     pub azimuthal: f64,
 }
 
@@ -244,6 +259,7 @@ pub struct Torus {
     radial_angle: Series,
     azimuth: Series,
     residual: Residual,
+    actions: Actions,
     /// The size of the box of harmonics from which the series come.
     size: usize,
     /// The largest |k| and |m| of the four series, up to which an evaluation turns its tables.
@@ -262,6 +278,25 @@ impl Torus {
         tolerance: f64,
     ) -> Result<Self, BuildError> {
         Orbit::integrate(potential, launch)?.torus(tolerance)
+    }
+
+    /// The torus of the orbit of `launch` at the first of the `tolerances` that it reaches, from
+    /// one integration of the orbit, as the ladder of the logbook of 2026-12-14 tries them; the
+    /// error of the last tolerance if it reaches none.
+    pub fn build_at_first_reached(
+        potential: &impl Potential,
+        launch: Launch,
+        tolerances: &[f64],
+    ) -> Result<Self, BuildError> {
+        let mut orbit = Orbit::integrate(potential, launch)?;
+        let mut refused = BuildError::TooManyHarmonics;
+        for &tolerance in tolerances {
+            match orbit.torus(tolerance) {
+                Ok(torus) => return Ok(torus),
+                Err(error) => refused = error,
+            }
+        }
+        Err(refused)
     }
 
     pub const fn angular_momentum(&self) -> f64 {
@@ -284,6 +319,10 @@ impl Torus {
 
     pub const fn residual(&self) -> Residual {
         self.residual
+    }
+
+    pub const fn actions(&self) -> Actions {
+        self.actions
     }
 
     pub fn harmonics(&self) -> Harmonics {
@@ -348,6 +387,53 @@ impl Torus {
                 radial_velocity * sin + tangential_velocity * cos,
                 scale * height_slope,
             ],
+        }
+    }
+
+    /// The actions, `J_i = (1/2π) ∮ p·dx` along the cycle of `θ_i` with the other angles fixed:
+    /// Binney and Tremaine, Galactic Dynamics, second edition, section 3.5. The form `p·dx` is
+    /// closed on the torus, so the integral depends only on the class of the cycle, and the cycle
+    /// of u at fixed w and `θ_φ` is that of `θ_R`: along it `θ_R` gains 2π, while `θ_z` and the
+    /// shift x along the orbit come back. On it, φ − `θ_φ` comes back too, so `L_z dφ` adds
+    /// nothing, and `J_r = (1/2π) ∮ (p_R ∂R/∂u + p_z ∂z/∂u) du`; likewise `J_z` along w at fixed
+    /// u. Every cycle of a class gives the same integral, so each is averaged over the other
+    /// anomaly as well. The integrand is smooth and periodic, so the rule of the trapezoids
+    /// converges on it spectrally, faster than any power of the number of nodes; its products
+    /// of two series carry twice their largest harmonic, and its quotient by the series of the
+    /// delay, which stays near one, a tail that falls geometrically beyond, so the nodes number
+    /// four times that harmonic, plus sixteen. In the plane, z and its momentum vanish, and so
+    /// does `J_z`. `J_φ = L_z`.
+    fn loop_actions(&self) -> Actions {
+        const MARGIN: usize = 16;
+        let ratio = self.frequencies.vertical / self.frequencies.radial;
+        let (largest_radial, largest_vertical) = self.largest;
+        let radial_nodes = 4 * largest_radial + MARGIN;
+        let vertical_nodes = if self.height.terms.is_empty() {
+            1
+        } else {
+            4 * largest_vertical + MARGIN
+        };
+        let (mut radial, mut vertical) = (0.0, 0.0);
+        for i in 0..radial_nodes {
+            let u = TAU * i as f64 / radial_nodes as f64;
+            for j in 0..vertical_nodes {
+                let w = TAU * j as f64 / vertical_nodes as f64;
+                let phases = Phases::up_to(u, w, self.largest);
+                let [_, delay_u, delay_w] = self.radial_angle.evaluate(&phases);
+                let [_, radius_u, radius_w] = self.radius.evaluate(&phases);
+                let [_, height_u, height_w] = self.height.evaluate(&phases);
+                let scale = self.frequencies.radial / (1.0 + delay_u + ratio * delay_w);
+                let radial_momentum = scale * (radius_u + ratio * radius_w);
+                let vertical_momentum = scale * (height_u + ratio * height_w);
+                radial += radial_momentum * radius_u + vertical_momentum * height_u;
+                vertical += radial_momentum * radius_w + vertical_momentum * height_w;
+            }
+        }
+        let nodes = (radial_nodes * vertical_nodes) as f64;
+        Actions {
+            radial: radial / nodes,
+            vertical: vertical / nodes,
+            azimuthal: self.angular_momentum,
         }
     }
 }
@@ -1133,7 +1219,10 @@ impl Orbit {
                     ..torus
                 };
                 if torus.residual.position <= tolerance && torus.residual.velocity <= tolerance {
-                    return Ok(torus);
+                    return Ok(Torus {
+                        actions: torus.loop_actions(),
+                        ..torus
+                    });
                 }
                 residuals.push(torus.residual.position.max(torus.residual.velocity));
                 if let Some(before) = residuals
@@ -1213,6 +1302,7 @@ impl Orbit {
                 position: 0.0,
                 velocity: 0.0,
             },
+            actions: Actions::default(),
             size,
             largest,
         })
@@ -1696,6 +1786,78 @@ mod tests {
             vertical_phase > TOLERANCE_PHASE,
             "vertical phase {vertical_phase} degree"
         );
+    }
+
+    /// In the plane, the radial action is `(1/π) ∫ p_R dR` from the pericentre to the apocentre,
+    /// `p_R = √(2(E − Φ) − L_z²/R²)`, which a quadrature gives with no torus: with
+    /// R = R̄ − ΔR cos ψ, the integrand `p_R ΔR sin ψ` is smooth in ψ, and the midpoint rule at
+    /// 4 096 nodes leaves an error near 10⁻⁸. The torus holds its orbit within 10⁻⁷, so its action
+    /// lies within about 10⁻⁶ of the quadrature.
+    #[test]
+    fn the_radial_action_of_a_planar_torus_is_the_integral_of_its_radial_momentum() {
+        const NODES: usize = 4096;
+        let galaxy = DiscSpheroidHalo::law_and_majewski_2010();
+        let e = 0.2;
+        let launch = launch_of(&galaxy, SUN, e, 0.0);
+        let torus = Torus::build(&galaxy, launch, TOLERANCE).unwrap();
+        let (mean, half_width) = (SUN, SUN * e);
+        let squared_momentum = launch.angular_momentum * launch.angular_momentum;
+        let energy = 0.5 * squared_momentum / (launch.radius * launch.radius)
+            + galaxy.value(launch.radius, 0.0);
+        let integral: f64 = (0..NODES)
+            .map(|j| {
+                let psi = std::f64::consts::PI * (j as f64 + 0.5) / NODES as f64;
+                let radius = mean - half_width * psi.cos();
+                let squared = 2.0 * (energy - galaxy.value(radius, 0.0))
+                    - squared_momentum / (radius * radius);
+                squared.max(0.0).sqrt() * half_width * psi.sin()
+            })
+            .sum::<f64>()
+            / NODES as f64;
+        let actions = torus.actions();
+        let gap = (actions.radial / integral - 1.0).abs();
+        println!(
+            "J_r {:.9} against {integral:.9}, gap {gap:.2e}",
+            actions.radial
+        );
+        assert!(gap < 1e-6, "J_r {} against {integral}", actions.radial);
+        assert!(actions.vertical == 0.0);
+        assert!(actions.azimuthal == launch.angular_momentum);
+    }
+
+    /// The actions and the frequencies of a torus obey dE = Ω·dJ, since Ω = ∂H/∂J: Binney and
+    /// Tremaine, Galactic Dynamics, second edition, section 3.5. No step of the construction
+    /// imposes it: between the torus of a launch and that of the launch moved by 10⁻³ of its
+    /// radius, or by 10⁻² of its vertical speed, the gap of energy is the mean of their
+    /// frequencies times the gap of their actions, to the third order of the step and to the
+    /// error of the actions: within 10⁻⁶ of the gap here, ten times the residual of 10⁻⁷ within
+    /// which a torus holds its orbit, since both sides are differences between two close tori.
+    #[test]
+    fn the_actions_and_the_frequencies_obey_the_first_law() {
+        let (galaxy, torus) = disc_torus();
+        let launch = launch_of(galaxy, SUN, 0.1, 0.05);
+        for moved in [
+            Launch {
+                radius: launch.radius * (1.0 + 1e-3),
+                ..launch
+            },
+            Launch {
+                vertical_speed: launch.vertical_speed * (1.0 + 1e-2),
+                ..launch
+            },
+        ] {
+            let other = Torus::build(galaxy, moved, TOLERANCE).unwrap();
+            let (one, two) = (torus.actions(), other.actions());
+            let (first, second) = (torus.frequencies(), other.frequencies());
+            let predicted = f64::midpoint(first.radial, second.radial) * (two.radial - one.radial)
+                + f64::midpoint(first.vertical, second.vertical) * (two.vertical - one.vertical)
+                + f64::midpoint(first.azimuthal, second.azimuthal)
+                    * (two.azimuthal - one.azimuthal);
+            let gap = other.energy() - torus.energy();
+            let relative = (predicted / gap - 1.0).abs();
+            println!("dE {gap:.6e}, Ω·dJ {predicted:.6e}, relative gap {relative:.2e}");
+            assert!(relative < 1e-6, "dE {gap} against Ω·dJ {predicted}");
+        }
     }
 
     /// An orbit without a torus is refused before any fit: the planar orbit of e = 0.9 turns at

@@ -70,8 +70,8 @@ when, and only when, they appear in all capitals, as shown here.
 - The operational rules that follow from a decision,
   such as options, branches or commands,
   MUST live in code, in its comments, or in a reference page.
-- Once published, a decision MUST change only in its status.
-  A new decision supersedes it (`status: superseded by ADR-NNNN`).
+- When a decision changes, it MUST be rewritten in place:
+  no superseded or deprecated decision remains.
 
 ## Sentences
 

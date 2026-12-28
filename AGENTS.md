@@ -66,16 +66,14 @@ and do not rely on an earlier conversation.
   [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
   with a body wrapped at 72 characters and the trailer
   [`Assisted-by: <assistant>:<model identifier>`](https://docs.kernel.org/7.2/process/coding-assistants.html).
-- A branch is named `<type>/<description-in-kebab-case>`:
-  the type of its commits, then an imperative phrase in English.
-- One branch serves one goal.
-  It starts from `develop`
-  and lands on it by rebase, with a push and no pull request:
-  every commit of the branch lands on it.
+- Work happens on `develop` itself, with no other branch:
+  commit there and push it.
   Leave no fix-up commit.
-- Push the branch and give its link.
 - `main` takes `develop` by one pull request for each increment, by rebase.
   Open that pull request only when asked.
+  Before its merge, tag the last commit of `develop`
+  `increment-<number>/develop` and push the tag,
+  so that the commits that the logbook cites stay reachable.
   Once it is merged, `develop` restarts from `main`,
   since the rebase gives its commits new identifiers.
 - The Git hooks of the development shell check each commit,

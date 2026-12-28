@@ -4,9 +4,10 @@
 //! disc. Lengths are in kiloparsecs, speeds in kilometres per second, so that the unit of time
 //! is a kiloparsec per kilometre per second, about 0.978 Gyr, and the potential is in square
 //! kilometres per square second; the potential of flat rotation is free of scale and takes any
-//! unit. The analytic model of this module stands in for the model of Binney and Vasiliev of the
-//! first galaxy (documentation/reference/specification/galaxy.md), whose potential AGAMA exports
-//! in a later step of BACKLOG-44.
+//! unit. The analytic model of this module stands in for the self-consistent potential of the
+//! model of Binney and Vasiliev of the first galaxy
+//! (documentation/reference/specification/galaxy.md), which Khôra computes from the
+//! distribution functions of its components (BACKLOG-56).
 
 /// The gravitational parameter of the Sun, G M☉, in m³ s⁻²: the nominal value of IAU 2015
 /// Resolution B3, <https://arxiv.org/abs/1510.07674>.

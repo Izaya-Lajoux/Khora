@@ -1,0 +1,18 @@
+Profile: dev, unoptimised, debug assertions on (cargo build --target x86_64-pc-windows-gnu -p configurator-interactive at 7865e19), run natively on Windows, with VK_LOADER_LAYERS_DISABLE=~implicit~
+Compiler: rustc 1.102.0-nightly (61893d563 2026-12-04)
+Processor: AMD Ryzen 9 9900X 12-Core Processor; graphics card AMD Radeon RX 9070 XT, driver 32.0.31044.16; Windows 11 build 26200; Vulkan SDK 1.4.363.1
+Date: 2026-12-15 12:48 UTC
+
+shown        816x639   Khôra · date: day 2, 23:06:40 · revision: 125 · pace: 1 day per second · body 2: 0.404826 au from body 1 · viewpoint: 0 m east, 0 m north
+minimised    160x28    Khôra · date: day 5, 02:18:40 · revision: 215 · pace: 1 day per second · body 2: 0.414024 au from body 1 · viewpoint: 0 m east, 0 m north
+restored     816x639   Khôra · date: day 7, 04:56:32 · revision: 304 · pace: 1 day per second · body 2: 0.427328 au from body 1 · viewpoint: 0 m east, 0 m north
+hidden       816x639   Khôra · date: day 10, 06:53:52 · revision: 434 · pace: 1 day per second · body 2: 0.453027 au from body 1 · viewpoint: 0 m east, 0 m north
+unhidden     816x639   Khôra · date: day 12, 08:57:36 · revision: 522 · pace: 1 day per second · body 2: 0.473756 au from body 1 · viewpoint: 0 m east, 0 m north
+larger      1280x800   Khôra · date: day 14, 12:43:44 · revision: 613 · pace: 1 day per second · body 2: 0.497310 au from body 1 · viewpoint: 0 m east, 0 m north
+smaller      420x300   Khôra · date: day 16, 16:29:52 · revision: 704 · pace: 1 day per second · body 2: 0.522469 au from body 1 · viewpoint: 0 m east, 0 m north
+exit code 0
+--- layers that the loader inserted
+[Vulkan Loader] INFO | LAYER:   Insert instance layer "VK_LAYER_KHRONOS_validation" (C:\VulkanSDK\1.4.363.1\Bin\VkLayer_khronos_validation.dll)
+--- lines of the program
+vulkan: drawing under the validation layers, synchronisation included
+vulkan: drawing on AMD Radeon RX 9070 XT, in R8G8B8A8_SRGB, with fences of presentation (VK_KHR_swapchain_maintenance1)
